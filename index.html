@@ -23,6 +23,9 @@
     --accent-soft:#e0f0e8;
     --on-accent:#ffffff;
     --lime:#c8f169;
+    --money-bg:#1d2823;
+    --money-text:#ffffff;
+    --money-border:#1d2823;
     --ink:#0d2b21;
     --ink-2:#123a2c;
     --private:#17122b;
@@ -60,6 +63,9 @@
       --demo-bg:#2b2204;
       --demo-text:#f5d67b;
       --demo-border:#5c4a10;
+      --money-bg:#2b3530;
+      --money-text:#ffffff;
+      --money-border:#39463f;
       --shadow:0 18px 50px rgba(0,0,0,.55);
       --card-shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
     }
@@ -201,16 +207,28 @@
   /* pocket cards */
   .pocket{border-radius:24px;padding:20px;color:#fff;position:relative;overflow:hidden;text-align:left;width:100%;display:block}
   .pocket.main{background:linear-gradient(135deg,var(--ink-2),var(--ink) 60%)}
-  .pocket.private{background:linear-gradient(135deg,var(--private-2),var(--private) 65%)}
+  /* Private pocket matches the Withdraw (and Add money) button exactly:
+     same background, border and text colour in light and dark mode. */
+  .pocket.private{background:var(--money-bg);border:1.5px solid var(--money-border);color:var(--money-text)}
   .pocket .glow{position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;opacity:.16;pointer-events:none}
   .pocket.main .glow{background:var(--lime)}
-  .pocket.private .glow{background:var(--violet)}
+  .pocket.private .glow{display:none}
   .pocket .p-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.92}
   .pocket .p-bal{font-size:34px;font-weight:800;letter-spacing:-.025em;margin:8px 0 2px}
   .pocket .p-usd{font-size:14px;opacity:.75}
   .pocket .p-note{font-size:12.5px;opacity:.75;margin-top:12px;display:flex;align-items:center;gap:6px}
   .pocket-stack{display:grid;gap:12px}
 
+  /* Pattern A: Add money + Withdraw pair — both pills the same dark
+     colour, icons included, so neither money-in nor money-out shouts
+     louder than the other. */
+  .money-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .money-pair .btn{
+    background:var(--money-bg);color:var(--money-text);
+    border:1.5px solid var(--money-border);min-height:58px;
+    padding:14px 10px;font-size:16px;white-space:nowrap;
+  }
+  .money-pair .btn svg{color:inherit;flex:none}
   .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .quick button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;font-weight:650;padding:6px 0;min-height:76px}
   .quick .q-ic{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent)}
@@ -406,7 +424,7 @@
     <h1>The dollar wallet that keeps your business your business.</h1>
     <p class="lede">This is a public demo of Rowpadi — your money padi — by Rowlandpayz Exchange Ltd. It runs entirely in your browser with test money — try every feature, break nothing, and tell us what feels confusing.</p>
     <ul class="try">
-      <li><span class="dot" data-ic="bank"></span><span><b>Deposit</b> — bank transfer to a partner virtual account, or USDC/USDT crypto from BNB Chain / NEAR, landing in Main. Demo details only; no bank or ramp partner is signed yet.</span></li>
+      <li><span class="dot" data-ic="bank"></span><span><b>Add money / Withdraw</b> — one matching pair on Home. Add by bank transfer to a partner virtual account or USDC/USDT crypto from BNB Chain / NEAR; withdraw from Main to your bank account or crypto wallet, rate and fee shown first, PIN to confirm. Demo details only; no bank or ramp partner is signed yet.</span></li>
       <li><span class="dot" data-ic="shield"></span><span><b>Private pocket</b> — after high-level KYC, move money where balances and payments stay hidden from public view.</span></li>
       <li><span class="dot" data-ic="key"></span><span><b>Safety PIN</b> — a second PIN that opens only a small decoy balance if you're ever forced to unlock your phone.</span></li>
       <li><span class="dot" data-ic="lock"></span><span><b>Private AI Vault</b> — lock a note or invoice on your device with real encryption; only your PIN opens it. Private AI inside a TEE is Phase 2 roadmap, not live.</span></li>
@@ -711,6 +729,7 @@ function render(){
     case "send": html = viewSend(); break;
     case "receive": html = viewReceive(); break;
     case "deposit": html = S.mode === "safety" ? viewHomeSafety() : viewDeposit(); break;
+    case "withdraw": html = S.mode === "safety" ? viewHomeSafety() : viewWithdraw(); break;
     case "move": html = viewMove(); break;
     case "servicePay": html = viewServicePay(); break;
     case "gift": html = viewGift(); break;
@@ -1066,7 +1085,8 @@ function wireEye(){
   if (b) b.addEventListener("click", function(){ S.hideBalances = !S.hideBalances; render(); });
 }
 var TRY_ITEMS = [
-  ["deposit","Deposit by bank transfer or crypto","deposit"],
+  ["deposit","Add money by bank transfer or crypto","deposit"],
+  ["withdraw","Withdraw to your bank or crypto wallet","withdraw"],
   ["kyc","Complete high-level KYC for privacy","move"],
   ["private","Move money to your Private pocket","move"],
   ["gift","Compare gift-card vendors & settle in naira","gift"],
@@ -1108,7 +1128,8 @@ function txIconHTML(tx){
   else if (tx.kind === "gift_card") ic = "gift";
   else if (tx.kind === "buy_coins" || tx.kind === "swap_in" || tx.kind === "ramp_buy" || tx.kind === "ramp_sell" || tx.kind === "deposit_crypto") ic = "coins";
   else if (tx.kind === "deposit_bank") ic = "bank";
-  else if (tx.kind === "withdraw_ngn") ic = "bank";
+  else if (tx.kind === "withdraw_ngn" || tx.kind === "withdraw_bank") ic = "bank";
+  else if (tx.kind === "withdraw_crypto") ic = "arrowUR";
   else if (tx.kind === "ngn_settle") ic = "bank";
   else if (tx.kind === "savings_in" || tx.kind === "savings_out" || tx.kind === "auto_save") ic = "piggy";
   else if (tx.kind === "agent_pay") ic = "bot";
@@ -1145,6 +1166,7 @@ function showReceipt(tx){
   if (tx.note) lines.push(["Note", tx.note]);
   if (tx.meta && tx.meta.token) lines.push(["Meter token", tx.meta.token]);
   if (tx.meta && tx.meta.depositLines) tx.meta.depositLines.forEach(function(l){ lines.push(l); });
+  if (tx.meta && tx.meta.detailLines) tx.meta.detailLines.forEach(function(l){ lines.push(l); });
   if (tx.meta && tx.meta.ramp){
     lines.push([tx.meta.partnerRole, tx.meta.partner]);
     lines.push(["Rowpadi's role", tx.meta.rowpadiRole]);
@@ -1183,13 +1205,23 @@ function viewHome(){
         '<span class="p-note">'+icon("info",14)+' Everyday money · ₦1,550 = $1 prototype rate</span>'+
       '</button>'+
       '<button class="pocket private" data-go="move" aria-label="Private pocket, tap to move money"><span class="glow"></span>'+
-        '<span class="p-label" style="color:#c9b8ff">'+icon("lock",15)+' Private pocket</span>'+
+        '<span class="p-label">'+icon("lock",15)+' Private pocket</span>'+
         '<span class="p-bal num" style="display:block">'+balNgn(S.privateCents)+'</span>'+
         '<span class="p-usd num">'+balUsd(S.privateCents)+'</span>'+
         '<span class="p-note">'+icon(S.kycVerified ? "shield" : "lock",14)+' '+(S.kycVerified ? "Balances and payments hidden from public view" : "Locked — high-level KYC required before first use · tap to verify")+'</span>'+
       '</button>'+
     '</div>'+
-(S.ngnBalance > 0
+'<div class="money-pair mt16" role="group" aria-label="Add money or withdraw">'+
+      '<button class="btn" data-go="deposit">'+icon("plus",19)+' Add money</button>'+
+      '<button class="btn" data-go="withdraw">'+icon("arrowUR",19)+' Withdraw</button>'+
+    '</div>'+
+    '<div class="quick mt16">'+
+      '<button data-go="send"><span class="q-ic">'+icon("send",23)+'</span>Send</button>'+
+      '<button data-go="receive" class="alt"><span class="q-ic">'+icon("receive",23)+'</span>Receive</button>'+
+      '<button data-go="move" class="violet"><span class="q-ic">'+icon("swap",23)+'</span>Move</button>'+
+      '<button data-go="buy" class="alt"><span class="q-ic">'+icon("coins",23)+'</span>Buy / Sell</button>'+
+    '</div>'+
+    (S.ngnBalance > 0
       ? '<div class="card pad mt12"><div class="row"><span class="menu-ic">'+icon("bank",20)+'</span>'+
         '<span class="grow"><b>Naira balance</b><span class="small" style="display:block">Settled from a gift-card vendor — withdraw or swap it.</span></span>'+
         '<b class="num">'+fmtNgn(S.ngnBalance)+'</b></div>'+
@@ -1201,13 +1233,6 @@ function viewHome(){
         '<span class="grow"><b>Unlock the Private pocket</b><span class="small" style="display:block">Privacy features need high-level KYC first — privacy from the public, never from regulators. Simulated, takes a minute.</span></span>'+
         '<span class="pill violet">Verify</span></button>'
       : '')+
-    '<button class="btn lime mt16" data-go="deposit">'+icon("plus",19)+' Deposit · bank or crypto</button>'+
-    '<div class="quick mt16">'+
-      '<button data-go="send"><span class="q-ic">'+icon("send",23)+'</span>Send</button>'+
-      '<button data-go="receive" class="alt"><span class="q-ic">'+icon("receive",23)+'</span>Receive</button>'+
-      '<button data-go="buy" class="alt"><span class="q-ic">'+icon("coins",23)+'</span>Buy / Sell</button>'+
-      '<button data-go="move" class="violet"><span class="q-ic">'+icon("swap",23)+'</span>Move</button>'+
-    '</div>'+
     (nextTicketHTML() || '')+
     '<div class="row" style="margin:26px 0 12px"><h2 class="sec grow" style="margin:0">Recent activity</h2>'+
     '<button class="link-btn" data-go="activity">See all</button></div>'+
@@ -1800,8 +1825,8 @@ function depositQuoteHTML(){
 }
 function viewDeposit(){
   var bank = depositDraft.method === "bank";
-  return '<div class="screen">'+ backRow("Deposit")+
-    '<p class="sub">Add money to your <b>Main pocket</b> ('+fmtNgn(ngnOf(S.mainCents))+') in a few taps. Two ways only — bank transfer or crypto. Card and agent cash come later.</p>'+
+  return '<div class="screen">'+ backRow("Add money")+
+    '<p class="sub">Into your <b>Main pocket</b> ('+fmtNgn(ngnOf(S.mainCents))+') in a few taps. Two ways only — bank transfer or crypto. Card and agent cash come later.</p>'+
     '<div class="seg mt16" id="dep-method" role="group" aria-label="Deposit method">'+
       '<button data-m="bank" class="'+(bank?"sel":"")+'">Bank transfer</button>'+
       '<button data-m="crypto" class="'+(!bank?"sel":"")+'">Crypto</button></div>'+
@@ -2043,6 +2068,312 @@ function finishDeposit(tx, cents, title, sub, detail){
   );
 }
 
+
+/* ---------------- withdraw: bank account + crypto wallet ----------------
+   The other half of the Home pair. Money leaves the MAIN pocket only:
+   Private money is moved to Main first (the unshield step), then
+   withdrawn — one clear path, no hidden legs. Bank: the single
+   disclosed launch partner is buyer of record (demo partner here,
+   none signed yet), rate and total fee shown BEFORE the PIN, and the
+   disclosed two-leg NEAR Intents settlement in reverse. Crypto:
+   USDC/USDT to BNB Chain or NEAR with a wrong-network warning and a
+   minimum. PIN always confirms money going out. Demo account and
+   address details are deliberately unusable. */
+var withdrawDraft = { method:"bank", bankAsset:"USDC", bankAmount:"20000",
+                      bank:"GTBank", acct:"0123456789",
+                      cryptoAsset:"USDC", network:"bnb", cryptoAmount:"10",
+                      addressBnb:"0xDEMO9b1c4e7a208f5d63b91e0c47WALLET",
+                      addressNear:"demo_wallet.near" };
+var WITHDRAW_BANK_RATE = 1538;     /* demo partner rate, not a live quote */
+var WITHDRAW_BANK_FEE_PCT = 0.8;   /* total, both legs: NEAR Intents 0.3% + partner 0.5% (demo) */
+var WITHDRAW_CRYPTO_MIN_CENTS = 500;
+function withdrawBankQuote(){
+  var amt = Math.round(depositParse(withdrawDraft.bankAmount));
+  var cents = centsOfNgn(amt);
+  var feeCents = Math.round(cents * WITHDRAW_BANK_FEE_PCT / 100);
+  var receiveNgn = Math.max(0, Math.round((cents - feeCents) / 100 * WITHDRAW_BANK_RATE));
+  return { amt:amt, cents:cents, feeCents:feeCents, receiveNgn:receiveNgn, asset:withdrawDraft.bankAsset };
+}
+function withdrawCryptoQuote(){
+  var gross = Math.round(depositParse(withdrawDraft.cryptoAmount) * 100);
+  var feeCents = DEPOSIT_NETWORKS[withdrawDraft.network].feeCents;
+  return { gross:gross, feeCents:feeCents, cents:Math.max(0, gross - feeCents),
+           asset:withdrawDraft.cryptoAsset, network:withdrawDraft.network };
+}
+function withdrawQuoteHTML(){
+  if (withdrawDraft.method === "bank"){
+    var q = withdrawBankQuote();
+    if (!q.amt) return '<p class="small" style="margin:0">Enter an amount to see the rate, total fee and exactly what lands in your bank — before you confirm anything.</p>';
+    return '<div class="kv"><span class="k">From Main</span><span class="v num">'+fmtNgn(q.amt)+' ('+fmtUsd(q.cents)+' '+q.asset+')</span></div>'+
+      '<div class="kv"><span class="k">Total fee (both legs, demo)</span><span class="v num">'+fmtUsd(q.feeCents)+' ('+fmtNgn(ngnOf(q.feeCents))+')</span></div>'+
+      '<div class="kv"><span class="k">Demo partner rate</span><span class="v num">'+fmtNgn(WITHDRAW_BANK_RATE)+' = $1</span></div>'+
+      '<div class="kv"><span class="k">Lands in your bank</span><span class="v num">'+fmtNgn(q.receiveNgn)+'</span></div>'+
+      '<p class="tiny mt8" style="margin-bottom:0">Demo rate, not a live quote. Your balance is valued at the prototype rate ₦1,550 = $1; the partner buys at its own rate, so the naira that lands differs slightly — the full maths is shown here, never hidden.</p>';
+  }
+  var c = withdrawCryptoQuote();
+  var net = DEPOSIT_NETWORKS[c.network];
+  if (!c.gross) return '<p class="small" style="margin:0">Enter an amount to see what the wallet receives. Minimum $5.00 in this demo.</p>';
+  return '<div class="kv"><span class="k">From Main</span><span class="v num">'+fmtUsd(c.gross)+' '+c.asset+' · '+fmtNgn(ngnOf(c.gross))+'</span></div>'+
+    '<div class="kv"><span class="k">'+(c.network === "bnb" ? "NEAR Intents fee (demo)" : "Withdrawal fee (demo)")+'</span><span class="v num">'+fmtUsd(c.feeCents)+'</span></div>'+
+    '<div class="kv"><span class="k">Wallet receives ('+net.short+')</span><span class="v num">'+fmtUsd(c.cents)+' '+c.asset+'</span></div>'+
+    '<p class="tiny mt8" style="margin-bottom:0">In the real app any network fee is shown in this same quote before your PIN — no surprise deductions after.</p>';
+}
+function viewWithdraw(){
+  var bank = withdrawDraft.method === "bank";
+  return '<div class="screen">'+ backRow("Withdraw")+
+    '<p class="sub">Out of your <b>Main pocket</b> ('+fmtNgn(ngnOf(S.mainCents))+' · '+fmtUsd(S.mainCents)+') in a few taps. Two ways only — your bank account or a crypto wallet. Rate and fee first, PIN to confirm.</p>'+
+    (S.privateCents > 0
+      ? '<div class="note-box violet mt16">'+icon("lock",18)+'<span><b>'+fmtNgn(ngnOf(S.privateCents))+' is in your Private pocket.</b> Withdrawals leave from Main, so move it to Main first (the unshield step), then withdraw. <button class="link-btn" id="wth-unshield" style="padding:2px 0;min-height:0">Move to Main</button></span></div>'
+      : '')+
+    '<div class="seg mt16" id="wth-method" role="group" aria-label="Withdraw method">'+
+      '<button data-m="bank" class="'+(bank?"sel":"")+'">Bank account</button>'+
+      '<button data-m="crypto" class="'+(!bank?"sel":"")+'">Crypto wallet</button></div>'+
+    (bank ? withdrawBankHTML() : withdrawCryptoHTML())+
+  '</div>';
+}
+function withdrawBankHTML(){
+  var allNgn = Math.floor(ngnOf(S.mainCents));
+  return '<label class="field mt20"><span class="flabel">Amount to withdraw</span>'+
+      '<span class="amount-wrap"><span class="cur">₦</span><input class="input num" id="wth-amount" placeholder="0" inputmode="numeric" value="'+esc(withdrawDraft.bankAmount)+'"></span>'+
+      '<span class="fhint">Main balance '+fmtNgn(ngnOf(S.mainCents))+' · minimum ₦1,000 in this demo.</span></label>'+
+    '<div class="chips" id="wth-quick">'+[5000,10000,25000].map(function(a){
+      return '<button class="chip num" data-amt="'+a+'">'+fmtNgn(a)+'</button>';
+    }).join("")+'<button class="chip" data-amt="'+allNgn+'">All</button></div>'+
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:18px 0 7px">Sell</span>'+
+    '<div class="seg" id="wth-asset"><button data-a="USDC" class="'+(withdrawDraft.bankAsset==="USDC"?"sel":"")+'">USDC</button>'+
+    '<button data-a="USDT" class="'+(withdrawDraft.bankAsset==="USDT"?"sel":"")+'">USDT</button></div>'+
+    '<div class="card pad mt16" id="wth-quote" role="status">'+withdrawQuoteHTML()+'</div>'+
+    '<h2 class="sec">Your bank account</h2>'+
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin-bottom:7px">Bank (demo list)</span>'+
+    '<div class="chips" id="wth-banks">'+["GTBank","Access","FirstBank","OPay","Kuda"].map(function(b){
+      return '<button class="chip'+(b===withdrawDraft.bank?" sel":"")+'" data-bank="'+b+'">'+b+'</button>';
+    }).join("")+'</div>'+
+    '<label class="field mt16"><span class="flabel">Account number</span>'+
+      '<input class="input num" id="wth-acct" inputmode="numeric" maxlength="10" placeholder="0123456789" autocomplete="off" value="'+esc(withdrawDraft.acct)+'">'+
+      '<span class="fhint" id="wth-acct-name"></span></label>'+
+    '<div class="note-box amber mt16">'+icon("alert",18)+'<span><b>Demo only.</b> No bank or ramp partner is signed yet and no real transfer happens — the account above is a demo account, edit it if you like.</span></div>'+
+    '<div class="note-box mt12">'+icon("bank",18)+'<span><b>How it will work:</b> two legs, both disclosed. Leg 1, NEAR Intents swaps your native NEAR '+withdrawDraft.bankAsset+' to the partner’s network. Leg 2, the single disclosed launch partner — buyer of record — pays naira into your bank account; Rowpadi is the disclosed agent. If a leg fails, your dollars are returned under the partner’s rules.</span></div>'+
+    '<span class="ferr mt12" id="wth-err" role="alert"></span>'+
+    '<button class="btn mt16" id="wth-review">Review withdrawal</button>'+
+    '<p class="tiny center mt12">Test funds only — no real money leaves this demo.</p>';
+}
+function withdrawCryptoHTML(){
+  var net = DEPOSIT_NETWORKS[withdrawDraft.network];
+  var addr = withdrawDraft.network === "near" ? withdrawDraft.addressNear : withdrawDraft.addressBnb;
+  return '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:20px 0 7px">Coin</span>'+
+    '<div class="seg" id="wth-asset"><button data-a="USDC" class="'+(withdrawDraft.cryptoAsset==="USDC"?"sel":"")+'">USDC</button>'+
+    '<button data-a="USDT" class="'+(withdrawDraft.cryptoAsset==="USDT"?"sel":"")+'">USDT</button></div>'+
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:16px 0 7px">Network</span>'+
+    '<div class="seg" id="wth-network"><button data-n="bnb" class="'+(withdrawDraft.network==="bnb"?"sel":"")+'">BNB Chain</button>'+
+    '<button data-n="near" class="'+(withdrawDraft.network==="near"?"sel":"")+'">NEAR</button></div>'+
+    '<label class="field mt16"><span class="flabel">Destination wallet address</span>'+
+      '<input class="input num" id="wth-address" aria-label="Destination wallet address" autocomplete="off" autocapitalize="none" spellcheck="false" value="'+esc(addr)+'">'+
+      '<span class="fhint">Demo address, deliberately unusable — edit it to try the checks. In the real app you would paste or scan your HOT Wallet or exchange address.</span></label>'+
+    '<div class="note-box amber">'+icon("alert",18)+'<span><b>Check the coin and network twice.</b> '+withdrawDraft.cryptoAsset+' sent on '+net.label+' to the wrong network may be lost for good — crypto withdrawals cannot be reversed.</span></div>'+
+    '<label class="field mt20"><span class="flabel">Amount to withdraw</span>'+
+      '<span class="amount-wrap"><span class="cur">$</span><input class="input num" id="wth-amount" placeholder="0" inputmode="decimal" value="'+esc(withdrawDraft.cryptoAmount)+'"></span>'+
+      '<span class="fhint">Main balance '+fmtUsd(S.mainCents)+' · minimum $5.00 in this demo.</span></label>'+
+    '<div class="chips" id="wth-quick">'+[10,25,50].map(function(a){
+      return '<button class="chip num" data-amt="'+a+'">$'+a+'</button>';
+    }).join("")+'<button class="chip" data-amt="'+(S.mainCents/100).toFixed(2)+'">All</button></div>'+
+    '<div class="card pad mt16" id="wth-quote" role="status">'+withdrawQuoteHTML()+'</div>'+
+    '<div class="note-box mt12">'+icon("info",18)+'<span>'+(withdrawDraft.network === "bnb"
+      ? '<b>NEAR → BNB Chain:</b> your native NEAR '+withdrawDraft.cryptoAsset+' is swapped via NEAR Intents and paid out on BNB Chain.'
+      : '<b>Native NEAR:</b> your '+withdrawDraft.cryptoAsset+' goes straight to the NEAR address, no swap needed.')+
+      ' Main is public, so this withdrawal is visible on-chain — money you want hidden stays in the Private pocket until you choose to unshield it.</span></div>'+
+    '<span class="ferr mt12" id="wth-err" role="alert"></span>'+
+    '<button class="btn mt16" id="wth-review">Review withdrawal</button>'+
+    '<p class="tiny center mt12">Test funds only — no real crypto leaves this demo.</p>';
+}
+MOUNTS.withdraw = function(){
+  if (S.mode === "safety"){ wireCommon(document); return; }
+  wireBack(document);
+  function rerender(){
+    var y = $("#view").scrollTop;
+    render();
+    $("#view").scrollTop = y;
+  }
+  function showErr(msg){
+    var err = $("#wth-err");
+    err.textContent = msg;
+    err.classList.add("show");
+    err.scrollIntoView({ block:"center" });
+  }
+  var unshield = $("#wth-unshield");
+  if (unshield) unshield.addEventListener("click", function(){
+    moveDraft = { from:"private", to:"main", amountNgn:String(Math.floor(ngnOf(S.privateCents))) };
+    go("move");
+  });
+  $all("#wth-method button").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (withdrawDraft.method === b.getAttribute("data-m")) return;
+      withdrawDraft.method = b.getAttribute("data-m");
+      render(); $("#view").scrollTop = 0;
+    });
+  });
+  $all("#wth-asset button").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (withdrawDraft.method === "bank") withdrawDraft.bankAsset = b.getAttribute("data-a");
+      else withdrawDraft.cryptoAsset = b.getAttribute("data-a");
+      rerender();
+    });
+  });
+  $all("#wth-network button").forEach(function(b){
+    b.addEventListener("click", function(){
+      withdrawDraft.network = b.getAttribute("data-n");
+      rerender();
+    });
+  });
+  function paintAcctName(){
+    var hint = $("#wth-acct-name");
+    if (!hint) return;
+    hint.textContent = digitsOnly(withdrawDraft.acct).length === 10
+      ? "Account name (simulated): " + S.username.toUpperCase() + " · " + withdrawDraft.bank
+      : "Any 10 digits in this demo.";
+  }
+  $all("#wth-banks [data-bank]").forEach(function(b){
+    b.addEventListener("click", function(){
+      withdrawDraft.bank = b.getAttribute("data-bank");
+      $all("#wth-banks .chip").forEach(function(x){ x.classList.toggle("sel", x === b); });
+      paintAcctName();
+    });
+  });
+  var acct = $("#wth-acct");
+  if (acct){
+    paintAcctName();
+    acct.addEventListener("input", function(){ withdrawDraft.acct = acct.value; paintAcctName(); });
+  }
+  var addrInput = $("#wth-address");
+  if (addrInput) addrInput.addEventListener("input", function(){
+    if (withdrawDraft.network === "near") withdrawDraft.addressNear = addrInput.value;
+    else withdrawDraft.addressBnb = addrInput.value;
+  });
+  var input = $("#wth-amount");
+  input.addEventListener("input", function(){
+    if (withdrawDraft.method === "bank") withdrawDraft.bankAmount = input.value;
+    else withdrawDraft.cryptoAmount = input.value;
+    $("#wth-err").classList.remove("show");
+    $("#wth-quote").innerHTML = withdrawQuoteHTML();
+  });
+  $all("#wth-quick [data-amt]").forEach(function(b){
+    b.addEventListener("click", function(){
+      input.value = b.getAttribute("data-amt");
+      input.dispatchEvent(new Event("input"));
+    });
+  });
+  $("#wth-review").addEventListener("click", function(){
+    $("#wth-err").classList.remove("show");
+    if (withdrawDraft.method === "bank"){
+      var q = withdrawBankQuote();
+      var acctDigits = digitsOnly(withdrawDraft.acct);
+      if (q.amt < 1000){ showErr("Enter at least ₦1,000 in this demo."); return; }
+      if (q.cents > S.mainCents){
+        showErr("That is more than your Main balance of " + fmtNgn(ngnOf(S.mainCents)) + ". Add money, or move money from Private to Main first.");
+        return;
+      }
+      if (acctDigits.length !== 10){ showErr("Enter a 10-digit account number (any 10 digits in this demo)."); return; }
+      var bankName = withdrawDraft.bank;
+      var last4 = acctDigits.slice(-4);
+      confirmWithPin({
+        title: "Withdraw " + fmtNgn(q.amt) + "?",
+        lines: [
+          ["From", "Main pocket · " + fmtUsd(q.cents) + " " + q.asset],
+          ["Total fee (both legs)", fmtUsd(q.feeCents) + " (" + fmtNgn(ngnOf(q.feeCents)) + ")"],
+          ["Demo partner rate", fmtNgn(WITHDRAW_BANK_RATE) + " = $1"],
+          ["Lands in your bank", fmtNgn(q.receiveNgn)],
+          ["To", bankName + " ····" + last4],
+          ["Account name", S.username.toUpperCase() + " (simulated)"],
+          ["Buyer of record", "Demo bank partner (none signed yet)"],
+          ["Main balance after", fmtNgn(ngnOf(S.mainCents - q.cents))]
+        ],
+        note: "Simulated two-leg settlement — NEAR Intents, then the partner pays naira. No real bank transfer happens in this demo.",
+        confirmLabel: "Withdraw " + fmtNgn(q.amt),
+        onConfirm: function(){
+          if (q.cents > S.mainCents) throw new Error("Main balance is no longer enough.");
+          S.mainCents -= q.cents;
+          var detail = [
+            ["You withdrew", fmtNgn(q.amt) + " (" + fmtUsd(q.cents) + " " + q.asset + ", simulated)"],
+            ["Total fee (both legs)", fmtUsd(q.feeCents) + " (" + fmtNgn(ngnOf(q.feeCents)) + ")"],
+            ["Demo partner rate", fmtNgn(WITHDRAW_BANK_RATE) + " = $1"],
+            ["Landed in your bank", fmtNgn(q.receiveNgn)],
+            ["To", bankName + " ····" + last4],
+            ["Buyer of record", "Demo bank partner (none signed yet)"],
+            ["Rowpadi’s role", "Disclosed agent / interface only"]
+          ];
+          var tx = addTx("withdraw_bank", "main", "Withdrawn to " + bankName,
+            "····" + last4 + " · " + fmtNgn(q.receiveNgn) + " landed · DEMO partner",
+            -q.cents, { ngn: q.amt,
+              note: "Simulated partner bank withdrawal — no bank or ramp partner signed yet, no real money moved.",
+              meta: { detailLines: detail } });
+          markTried("withdraw");
+          pushNotification("withdraw", "🔔 Withdrawal sent",
+            fmtNgn(q.receiveNgn) + " to " + bankName + " ····" + last4 + " (simulated). Main balance " +
+            fmtNgn(ngnOf(S.mainCents)) + ". Reference " + tx.ref + ".", { txId: tx.id });
+          return { title:"Withdrawal sent (simulated)",
+            sub: fmtNgn(q.receiveNgn) + " on its way to " + bankName + " ····" + last4 + ". 🔔 A notification is waiting in your inbox.",
+            ref: tx.ref,
+            lines: detail.concat([["Main balance", fmtNgn(ngnOf(S.mainCents)) + " (" + fmtUsd(S.mainCents) + ")"]]),
+            after:function(){ go("home"); } };
+        }
+      });
+    } else {
+      var c = withdrawCryptoQuote();
+      var net = DEPOSIT_NETWORKS[c.network];
+      var addr = String(c.network === "near" ? withdrawDraft.addressNear : withdrawDraft.addressBnb).trim();
+      if (c.gross < WITHDRAW_CRYPTO_MIN_CENTS){ showErr("Minimum crypto withdrawal in this demo is $5.00."); return; }
+      if (c.gross > S.mainCents){
+        showErr("That is more than your Main balance of " + fmtUsd(S.mainCents) + ". Add money, or move money from Private to Main first.");
+        return;
+      }
+      if (c.network === "bnb" && !/^0x\S{8,}$/.test(addr)){
+        showErr("A BNB Chain address starts with 0x — the demo address is fine to use.");
+        return;
+      }
+      if (c.network === "near" && addr.length < 4){
+        showErr("Enter a NEAR address — the demo address is fine to use.");
+        return;
+      }
+      confirmWithPin({
+        title: "Withdraw " + fmtUsd(c.gross) + " " + c.asset + "?",
+        lines: [
+          ["From", "Main pocket"],
+          [c.network === "bnb" ? "NEAR Intents fee (demo)" : "Withdrawal fee (demo)", fmtUsd(c.feeCents)],
+          ["Wallet receives", fmtUsd(c.cents) + " " + c.asset],
+          ["Network", net.label],
+          ["To", addr],
+          ["Main balance after", fmtNgn(ngnOf(S.mainCents - c.gross)) + " (" + fmtUsd(S.mainCents - c.gross) + ")"]
+        ],
+        note: "Wrong coin or network may be lost for good in the real app, and crypto withdrawals cannot be reversed. Simulated here — no real crypto moves.",
+        confirmLabel: "Withdraw " + fmtUsd(c.gross),
+        onConfirm: function(){
+          if (c.gross > S.mainCents) throw new Error("Main balance is no longer enough.");
+          S.mainCents -= c.gross;
+          var detail = [
+            ["You withdrew", fmtUsd(c.gross) + " " + c.asset + " (simulated)"],
+            [c.network === "bnb" ? "NEAR Intents fee (demo)" : "Withdrawal fee (demo)", fmtUsd(c.feeCents)],
+            ["Wallet received", fmtUsd(c.cents) + " " + c.asset + " · " + net.label],
+            ["To", addr]
+          ];
+          var tx = addTx("withdraw_crypto", "main", "Crypto withdrawal — " + c.asset,
+            "Main pocket → " + net.short + " · demo address",
+            -c.gross, { ngn: Math.round(ngnOf(c.gross)),
+              note: "Simulated crypto withdrawal to a demo address — no real crypto moved.",
+              meta: { detailLines: detail } });
+          markTried("withdraw");
+          pushNotification("withdraw", "🔔 Crypto withdrawal sent",
+            fmtUsd(c.cents) + " " + c.asset + " to " + net.short + " (simulated). Main balance " +
+            fmtNgn(ngnOf(S.mainCents)) + ". Reference " + tx.ref + ".", { txId: tx.id });
+          return { title:"Crypto withdrawal sent (simulated)",
+            sub: fmtUsd(c.cents) + " " + c.asset + " on its way to " + net.short + ". 🔔 A notification is waiting in your inbox.",
+            ref: tx.ref,
+            lines: detail.concat([["Main balance", fmtNgn(ngnOf(S.mainCents)) + " (" + fmtUsd(S.mainCents) + ")"]]),
+            after:function(){ go("home"); } };
+        }
+      });
+    }
+  });
+};
+
 /* ---------------- bills ---------------- */
 function viewBills(){
   return '<div class="screen">'+
@@ -2058,7 +2389,8 @@ function viewBills(){
     (S.mode === "safety" ? "" :
     '<h2 class="sec">More</h2>'+
     '<div class="svc-grid">'+
-      '<button class="svc" data-go="deposit"><span class="s-ic">'+icon("plus",22)+'</span>Deposit</button>'+
+      '<button class="svc" data-go="deposit"><span class="s-ic">'+icon("plus",22)+'</span>Add money</button>'+
+      '<button class="svc" data-go="withdraw"><span class="s-ic">'+icon("arrowUR",22)+'</span>Withdraw</button>'+
       '<button class="svc" data-go="gift"><span class="s-ic">'+icon("gift",22)+'</span>Gift cards</button>'+
       '<button class="svc violet" data-go="agent"><span class="s-ic">'+icon("bot",22)+'</span>Agent mode</button>'+
       '<button class="svc" data-go="buy"><span class="s-ic">'+icon("coins",22)+'</span>Buy / Sell</button>'+
@@ -4542,6 +4874,7 @@ function notifIcon(kind){
   if (kind === "calendar") return "calendar";
   if (kind === "ramp") return "coins";
   if (kind === "deposit") return "arrowDL";
+  if (kind === "withdraw") return "arrowUR";
   return "bell";
 }
 function viewNotifications(){
@@ -4550,7 +4883,7 @@ function viewNotifications(){
     '<div class="back-row"><button class="icon-btn" id="back-btn" aria-label="Go back">'+icon("chevL",20)+'</button>'+
     '<h1 class="grow">Notifications 🔔</h1>'+
     (S.notifications.length ? '<button class="link-btn" id="notif-read-all">Mark all read</button>' : '')+'</div>'+
-    '<p class="sub">Deposit and Buy / Sell settlement alerts 🔔, ticket confirmations, event reminders and postponement / cancellation alerts land here. In the real app these also arrive as push notifications.</p>'+
+    '<p class="sub">Add money, withdrawal and Buy / Sell settlement alerts 🔔, ticket confirmations, event reminders and postponement / cancellation alerts land here. In the real app these also arrive as push notifications.</p>'+
     (upcoming.length
       ? '<h2 class="sec">Scheduled event reminders</h2><div class="stack">'+
         upcoming.map(function(t){
