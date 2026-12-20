@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Rowpadi — Unshield 1 USDT with HOT Wallet</title>
+<title>Rowpadi — Unshield Leg 1: 1 USDT to public Intents</title>
 <style>
   :root{
     --bg:#f4f6f3; --card:#ffffff; --ink:#14201a; --muted:#5b6b62;
@@ -79,7 +79,7 @@
 </head>
 <body>
 <main>
-  <h1>Unshield 1 USDT</h1>
+  <h1>Unshield Leg 1 — 1 USDT</h1>
   <p class="sub">One approval in HOT Wallet signs the unshield of your confidential balance back to BNB Smart Chain. Nothing is sent until you paste the signed result back in chat.</p>
 
   <section class="card" aria-label="Unshield details">
@@ -90,12 +90,12 @@
       </div>
       <div class="arrow" aria-hidden="true">&rarr;</div>
       <div class="amt">
-        <div class="v">0.99 USDT</div>
-        <div class="l">BSC wallet<br>0xF932&hellip;6BCD</div>
+        <div class="v">1.00 USDT</div>
+        <div class="l">Public Intents balance<br>rowlandpayz.near</div>
       </div>
     </div>
     <dl>
-      <div><dt>Fee</dt><dd>~0.01 USDT</dd></div>
+      <div><dt>Fee</dt><dd>0 USDT</dd></div>
       <div><dt>Signer must be</dt><dd>rowlandpayz.near</dd></div>
       <div><dt>Recipient</dt><dd>intents.far</dd></div>
       <div><dt>Signature deadline</dt><dd>23 Dec 2026, 14:58 UTC</dd></div>
@@ -130,7 +130,7 @@
       <div class="n">2</div>
       <div class="body">
         <h2>Copy the signed result</h2>
-        <p>Paste this back in chat so the unshield can be submitted and the 0.99 USDT payout to BSC tracked.</p>
+        <p>Paste this back in chat so Leg 1 can be submitted and tracked. Leg 2 (Intents to BSC) follows.</p>
         <textarea id="result" readonly aria-label="Signed result JSON"></textarea>
         <div class="spacer"></div>
         <button id="copyBtn" type="button">Copy signed result</button>
@@ -151,9 +151,9 @@
   "use strict";
 
   var EXPECTED_ACCOUNT = "rowlandpayz.near";
-  var MESSAGE = "{\"deadline\":\"2026-12-23T15:18:08.000Z\",\"intents\":[{\"intent\":\"transfer\",\"receiver_id\":\"3f377c4415dd9fc9dfa861adfcee813829b382d69c632ff55c4e23d061e3b303\",\"tokens\":{\"imt:51e8f94d77b5e90dc9852ca6113771e11e8382ce69473a75e313e41665de7cbe:nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near\":\"1000000000000000000\"}}],\"signer_id\":\"rowlandpayz.near\"}";
+  var MESSAGE = "{\"deadline\":\"2026-12-23T15:40:46.000Z\",\"intents\":[{\"intent\":\"transfer\",\"receiver_id\":\"020b96070f9a5a6e5f396c6c939eed9016ab70ff271e2e2d045d1d8831d0adc4\",\"tokens\":{\"imt:51e8f94d77b5e90dc9852ca6113771e11e8382ce69473a75e313e41665de7cbe:nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near\":\"1000000000000000000\"}}],\"signer_id\":\"rowlandpayz.near\"}";
   var RECIPIENT = "intents.far";
-  var NONCE_B64 = "Vij2xgDhEPMXAOCBLAbr8xgAKt7Srnrs2K0V3gruSVc=";
+  var NONCE_B64 = "Vij2xgDhEPMXAGydW0Ls8xhooz96f4PhodWClkPz+vU=";
   // Wallet id verified in the @hot-labs/near-connect manifest (v1.1.0):
   // "hot-wallet" (features.signInAndSignMessage = true, so connect+sign
   // is one approval; a connect-then-signMessage fallback is kept below).
