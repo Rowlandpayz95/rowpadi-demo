@@ -1211,12 +1211,12 @@ function viewHome(){
       '<button data-go="move" class="violet"><span class="q-ic">'+icon("swap",23)+'</span>Move</button>'+
     '</div>'+
     (nextTicketHTML() || '')+
-    checklistHTML()+
     '<div class="row" style="margin:26px 0 12px"><h2 class="sec grow" style="margin:0">Recent activity</h2>'+
     '<button class="link-btn" data-go="activity">See all</button></div>'+
     (recent.length
       ? '<div class="list-card">'+recent.map(txRowHTML).join("")+'</div>'
       : '<div class="card empty"><div class="e-ic">'+icon("history",28)+'</div>No activity yet.</div>')+
+    checklistHTML()+
     '<p class="tiny center mt20">Rowpadi demo · test money only · prototype rate ₦1,550 = $1</p>'+
   '</div>';
 }
