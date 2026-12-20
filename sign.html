@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Rowpadi — Unshield Leg 1: 1 USDT to public Intents</title>
+<title>Rowpadi — Unshield Leg 2: 1 USDT to public Intents</title>
 <style>
   :root{
     --bg:#f4f6f3; --card:#ffffff; --ink:#14201a; --muted:#5b6b62;
@@ -79,25 +79,25 @@
 </head>
 <body>
 <main>
-  <h1>Unshield Leg 1 — 1 USDT</h1>
+  <h1>Unshield Leg 2 — 1 USDT</h1>
   <p class="sub">One approval in HOT Wallet signs the unshield of your confidential balance back to BNB Smart Chain. Nothing is sent until you paste the signed result back in chat.</p>
 
   <section class="card" aria-label="Unshield details">
     <div class="flow">
       <div class="amt">
         <div class="v">1.00 USDT</div>
-        <div class="l">Confidential balance<br>rowlandpayz.near</div>
+        <div class="l">Public Intents balance<br>rowlandpayz.near</div>
       </div>
       <div class="arrow" aria-hidden="true">&rarr;</div>
       <div class="amt">
-        <div class="v">1.00 USDT</div>
-        <div class="l">Public Intents balance<br>rowlandpayz.near</div>
+        <div class="v">0.99 USDT</div>
+        <div class="l">BSC wallet<br>0xF932&hellip;6BCD</div>
       </div>
     </div>
     <dl>
-      <div><dt>Fee</dt><dd>0 USDT</dd></div>
+      <div><dt>Fee</dt><dd>~0.01 USDT</dd></div>
       <div><dt>Signer must be</dt><dd>rowlandpayz.near</dd></div>
-      <div><dt>Recipient</dt><dd>intents.far</dd></div>
+      <div><dt>Recipient</dt><dd>intents.near</dd></div>
       <div><dt>Signature deadline</dt><dd>23 Dec 2026, 14:58 UTC</dd></div>
     </dl>
   </section>
@@ -151,9 +151,9 @@
   "use strict";
 
   var EXPECTED_ACCOUNT = "rowlandpayz.near";
-  var MESSAGE = "{\"deadline\":\"2026-12-23T15:50:07.000Z\",\"intents\":[{\"intent\":\"transfer\",\"receiver_id\":\"b451132b695690afb1bd8d38147ea79bd5f0e64c7089748b5a4667a1e6f5dbe6\",\"tokens\":{\"imt:51e8f94d77b5e90dc9852ca6113771e11e8382ce69473a75e313e41665de7cbe:nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near\":\"1000000000000000000\"}}],\"signer_id\":\"rowlandpayz.near\"}";
-  var RECIPIENT = "intents.far";
-  var NONCE_B64 = "Vij2xgDhEPMXABbS+cTs8xgyzklPvTcl4jbx3V1fC3Y=";
+  var MESSAGE = "{\"deadline\":\"2026-12-23T15:54:08.000Z\",\"intents\":[{\"intent\":\"transfer\",\"receiver_id\":\"1200d5313b6e12be45a569662d4706c08af7a950192f3c53018f11a5f55322a7\",\"tokens\":{\"nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near\":\"1000000000000000000\"}}],\"signer_id\":\"rowlandpayz.near\"}";
+  var RECIPIENT = "intents.near";
+  var NONCE_B64 = "Vij2xgAlKBKzAECKFv3s8xjw+8NL403Y7Wy89jY90b0=";
   // Wallet id verified in the @hot-labs/near-connect manifest (v1.1.0):
   // "hot-wallet" (features.signInAndSignMessage = true, so connect+sign
   // is one approval; a connect-then-signMessage fallback is kept below).
