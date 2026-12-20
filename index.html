@@ -204,20 +204,25 @@
   .avatar.violet{background:var(--violet-soft);color:var(--violet)}
   .avatar.ink{background:var(--ink);color:var(--lime)}
 
-  /* pocket cards */
-  .pocket{border-radius:24px;padding:20px;color:#fff;position:relative;overflow:hidden;text-align:left;width:100%;display:block}
+  /* pocket cards — same stacked, full-width arrangement as before
+     (Main above Private, label / balance / dollars / note in the same
+     order), with each box reduced to about half its former height:
+     roughly 170px down to roughly 90px on a phone. */
+  .pocket{border-radius:18px;border:1.5px solid transparent;padding:8px 16px 9px;color:#fff;position:relative;overflow:hidden;text-align:left;width:100%;display:block;line-height:1.25}
   .pocket.main{background:linear-gradient(135deg,var(--ink-2),var(--ink) 60%)}
   /* Private pocket matches the Withdraw (and Add money) button exactly:
      same background, border and text colour in light and dark mode. */
-  .pocket.private{background:var(--money-bg);border:1.5px solid var(--money-border);color:var(--money-text)}
-  .pocket .glow{position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;opacity:.16;pointer-events:none}
+  .pocket.private{background:var(--money-bg);border-color:var(--money-border);color:var(--money-text)}
+  .pocket .glow{position:absolute;right:-24px;top:-24px;width:78px;height:78px;border-radius:50%;opacity:.16;pointer-events:none}
   .pocket.main .glow{background:var(--lime)}
   .pocket.private .glow{display:none}
-  .pocket .p-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.92}
-  .pocket .p-bal{font-size:34px;font-weight:800;letter-spacing:-.025em;margin:8px 0 2px}
-  .pocket .p-usd{font-size:14px;opacity:.75}
-  .pocket .p-note{font-size:12.5px;opacity:.75;margin-top:12px;display:flex;align-items:center;gap:6px}
-  .pocket-stack{display:grid;gap:12px}
+  .pocket .p-label{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.92}
+  .pocket .p-label svg{width:13px;height:13px;flex:none}
+  .pocket .p-bal{font-size:23px;line-height:1.08;font-weight:800;letter-spacing:-.025em;margin:1px 0 0}
+  .pocket .p-usd{display:block;font-size:12px;line-height:1.2;opacity:.82}
+  .pocket .p-note{font-size:11.5px;line-height:1.25;opacity:.82;margin-top:2px;display:flex;align-items:center;gap:5px}
+  .pocket .p-note svg{width:12px;height:12px;flex:none}
+  .pocket-stack{display:grid;gap:8px}
 
   /* Pattern A: Add money + Withdraw pair — both pills the same dark
      colour, icons included, so neither money-in nor money-out shouts
@@ -1208,7 +1213,7 @@ function viewHome(){
         '<span class="p-label">'+icon("lock",15)+' Private pocket</span>'+
         '<span class="p-bal num" style="display:block">'+balNgn(S.privateCents)+'</span>'+
         '<span class="p-usd num">'+balUsd(S.privateCents)+'</span>'+
-        '<span class="p-note">'+icon(S.kycVerified ? "shield" : "lock",14)+' '+(S.kycVerified ? "Balances and payments hidden from public view" : "Locked — high-level KYC required before first use · tap to verify")+'</span>'+
+        '<span class="p-note">'+icon(S.kycVerified ? "shield" : "lock",14)+' '+(S.kycVerified ? "Balances and payments hidden from public view" : "Locked — high-level KYC required · tap to verify")+'</span>'+
       '</button>'+
     '</div>'+
 '<div class="money-pair mt16" role="group" aria-label="Add money or withdraw">'+
