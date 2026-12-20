@@ -392,6 +392,10 @@
   .search-wrap{position:relative}
   .search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--faint)}
   .search-wrap .input{padding-left:44px}
+  .vault-text{width:100%;min-height:128px;resize:vertical;line-height:1.55}
+  .vault-cipher{background:var(--private);color:#c9b8ff;border-radius:14px;padding:14px 15px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;
+    word-break:break-all;max-height:118px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -403,6 +407,7 @@
     <ul class="try">
       <li><span class="dot" data-ic="shield"></span><span><b>Private pocket</b> — after high-level KYC, move money where balances and payments stay hidden from public view.</span></li>
       <li><span class="dot" data-ic="key"></span><span><b>Safety PIN</b> — a second PIN that opens only a small decoy balance if you're ever forced to unlock your phone.</span></li>
+      <li><span class="dot" data-ic="lock"></span><span><b>Private AI Vault</b> — lock a note or invoice on your device with real encryption; only your PIN opens it. Private AI inside a TEE is Phase 2 roadmap, not live.</span></li>
       <li><span class="dot" data-ic="bot"></span><span><b>Agent mode</b> — let an AI helper pay small bills inside limits and rules you set, and revoke it anytime.</span></li>
       <li><span class="dot" data-ic="gift"></span><span><b>Gift-card vendor comparison</b> — compare demo vendors by net rate, speed, fees and rating; settle in naira, then withdraw or swap to stablecoins.</span></li>
       <li><span class="dot" data-ic="swap"></span><span><b>Buy / Sell (Phase 2 preview)</b> — compare demo ramp partners only (bank, card and agent cash to buy; airtime credit when selling — airtime is off-ramp only). Real launch is Phase 1 with a single disclosed partner (a second only as failover); the partner is seller/buyer of record, Rowpadi is the disclosed agent.</span></li>
@@ -675,6 +680,7 @@ function go(screen, opts){
   } else if (!opts.replace && S.screen !== screen){
     navStack.push(S.screen);
   }
+  if (screen === "lock") vaultRevealed = null;
   S.screen = screen;
   render();
   $("#view").scrollTop = 0;
@@ -713,6 +719,7 @@ function render(){
     case "eventDetail": html = viewEventDetail(); break;
     case "tickets": html = viewTickets(); break;
     case "notifications": html = S.mode === "safety" ? viewHomeSafety() : viewNotifications(); break;
+    case "vault": html = S.mode === "safety" ? viewHomeSafety() : viewVault(); break;
     default: html = viewHome();
   }
   view.innerHTML = html;
@@ -1065,6 +1072,7 @@ var TRY_ITEMS = [
   ["safety","Set a Safety PIN (Profile)","profile"],
   ["saving","Start a saving goal","saving"],
   ["agent","Try agent mode with limits","agent"],
+  ["vault","Lock a note in the Private AI Vault","vault"],
   ["events","Buy a demo event ticket & check the 🔔 reminders","events"],
   ["custody","See hybrid custody & seed escape hatch","custody"]
 ];
@@ -1209,6 +1217,7 @@ function viewHome(){
       '<button class="svc violet" data-go="agent"><span class="s-ic">'+icon("bot",22)+'</span>Agent mode</button>'+
       '<button class="svc" data-go="events"><span class="s-ic">'+icon("ticket",22)+'</span>Events</button>'+
       '<button class="svc" data-go="tickets"><span class="s-ic">'+icon("calendar",22)+'</span>My tickets'+(activeTicketCount() ? ' ('+activeTicketCount()+')' : '')+'</button>'+
+      '<button class="svc violet" data-go="vault"><span class="s-ic">'+icon("lock",22)+'</span>AI Vault</button>'+
     '</div>'+
     (nextTicketHTML() || '')+
     checklistHTML()+
@@ -4499,6 +4508,7 @@ MOUNTS.profile = function(){
           evFilter = { q:"", cat:"All", city:"All" };
           eventDraft = { id:"", tierIdx:0, qty:1 };
           ticketFilter = "upcoming";
+          vaultBox = null; vaultRevealed = null;
           closeSheet();
           go("onboard");
           toast("Demo reset", "refresh");
@@ -4714,6 +4724,116 @@ function privacyRow(ic, title, body){
     '<span class="menu-sub" style="display:block">'+body+'</span></span></div>';
 }
 MOUNTS.privacy = function(){ wireBack(document); };
+
+
+/* ---------------- Private AI Vault (on-device encryption) ----------------
+   Real WebCrypto: PBKDF2 (PIN + random salt) -> AES-256-GCM. The plaintext
+   is dropped from memory on lock; unlocking only works if the PIN actually
+   decrypts the ciphertext. Memory only for this visit, nothing is sent.
+   Private AI inference in a TEE is Phase 2 roadmap and is NOT running here. */
+var vaultBox = null;       /* {salt, iv, cipher, cipherB64} */
+var vaultRevealed = null;  /* plaintext only while unlocked on screen */
+var VAULT_EXAMPLE = "Invoice: Adaeze — design work, ₦85,000, due Friday.\nNote: keep rent money aside. Don't touch savings.";
+
+function vaultKey(pin, salt){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"])
+    .then(function(base){
+      return crypto.subtle.deriveKey(
+        { name:"PBKDF2", salt:salt, iterations:150000, hash:"SHA-256" },
+        base, { name:"AES-GCM", length:256 }, false, ["encrypt","decrypt"]);
+    });
+}
+function vaultPolicyLine(text){
+  var a = S.agent;
+  var allowed = a.allowlist.map(function(k){ return SERVICE_META[k].label; }).join(", ") || "nothing yet";
+  var off = a.enabled ? "" : "Agent is off — preview only. ";
+  var m = text ? String(text).match(/₦\s?([\d,]+)/) : null;
+  var amount = m ? parseInt(m[1].replace(/,/g,""), 10) : 0;
+  if (amount > a.perPaymentNgn)
+    return off + fmtNgn(amount) + " in this note is above your " + fmtNgn(a.perPaymentNgn) +
+      " per-payment limit — your helper would ask you first, never pay it alone.";
+  if (amount)
+    return off + fmtNgn(amount) + " is inside your " + fmtNgn(a.perPaymentNgn) +
+      " limit — still only for " + allowed + ", on accounts you approved.";
+  return off + "Your helper stays inside " + fmtNgn(a.perPaymentNgn) + " per payment, " +
+    fmtNgn(a.dailyNgn) + " a day, " + allowed + " only.";
+}
+function viewVault(){
+  var locked = !!vaultBox && vaultRevealed === null;
+  var text = vaultRevealed !== null ? vaultRevealed : VAULT_EXAMPLE;
+  return '<div class="screen">'+ backRow("Private AI Vault")+
+    '<p class="sub">Your notes and invoices, locked on this device — not readable on our servers, or by anyone holding your phone.</p>'+
+    '<div class="card pad mt20">'+
+      (locked
+        ? '<div class="row"><span class="menu-ic violet">'+icon("lock",20)+'</span>'+
+          '<span class="grow"><b>Locked</b><span class="small" style="display:block">This scramble is all anyone could see:</span></span>'+
+          '<span class="pill violet">AES-256-GCM</span></div>'+
+          '<div class="vault-cipher mt12" aria-label="Encrypted text">'+esc(vaultBox.cipherB64)+'</div>'+
+          '<button class="btn mt16" id="vt-unlock">'+icon("unlock",17)+' Unlock with PIN</button>'+
+          '<div class="center"><button class="link-btn" id="vt-clear">Throw it away &amp; start over</button></div>'
+        : '<div class="row" style="margin-bottom:10px"><b class="grow">Private note / invoice</b>'+
+          (vaultRevealed !== null ? '<span class="pill green">'+icon("unlock",13)+' Unlocked</span>' : '<span class="pill amber">Test data</span>')+'</div>'+
+          '<textarea class="input vault-text" id="vt-text" maxlength="600" aria-label="Private note or invoice">'+esc(text)+'</textarea>'+
+          '<button class="btn mt16" id="vt-lock">'+icon("lock",17)+' Lock with my PIN</button>')+
+    '</div>'+
+    '<div class="note-box violet mt16">'+icon("bot",18)+'<span><b>Agent policy preview.</b> <span id="vt-policy">'+
+      esc(locked ? "Your helper can't read this while it's locked. Unlock it to run a policy check." : vaultPolicyLine(text))+
+    '</span></span></div>'+
+    '<p class="small mt16" style="color:var(--dim)"><b>Phase 2 roadmap — not live:</b> private AI (spending insights, invoice matching, fraud checks) running inside a TEE secure enclave, so your text is opened only there. Today this demo does on-device encryption only — test data, nothing sent or saved, and the 4-digit PIN is a demo shortcut (the real app uses a device key + passkey).</p>'+
+  '</div>';
+}
+MOUNTS.vault = function(){
+  wireBack(document);
+  var ta = $("#vt-text");
+  if (ta) ta.addEventListener("input", function(){
+    var pol = $("#vt-policy"); if (pol) pol.textContent = vaultPolicyLine(ta.value);
+  });
+  var lockBtn = $("#vt-lock");
+  if (lockBtn) lockBtn.addEventListener("click", function(){
+    var text = ta.value.trim();
+    if (!text){ toast("Type a note first", "alert"); ta.focus(); return; }
+    if (!window.crypto || !crypto.subtle){ toast("Encryption needs a secure (https) page", "alert"); return; }
+    lockBtn.disabled = true; lockBtn.textContent = "Locking…";
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    vaultKey(S.mainPin, salt).then(function(key){
+      return crypto.subtle.encrypt({ name:"AES-GCM", iv:iv }, key, new TextEncoder().encode(text));
+    }).then(function(cipher){
+      var bytes = new Uint8Array(cipher), bin = "";
+      bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+      vaultBox = { salt:salt, iv:iv, cipher:cipher, cipherB64:btoa(bin) };
+      vaultRevealed = null; /* plaintext dropped */
+      render();
+      toast("Locked on this device", "lock");
+    }).catch(function(){ render(); toast("Could not lock — try again", "alert"); });
+  });
+  var clearBtn = $("#vt-clear");
+  if (clearBtn) clearBtn.addEventListener("click", function(){
+    vaultBox = null; vaultRevealed = null; render();
+  });
+  var unlockBtn = $("#vt-unlock");
+  if (unlockBtn) unlockBtn.addEventListener("click", function(){
+    openSheet(
+      '<h2 class="center">Unlock your vault</h2>'+
+      '<p class="sub center">Only the right PIN can unscramble it — there is no back door.</p>'+
+      pinPadHTML("vt")+
+      '<button class="btn outline mt20" id="vt-cancel">Cancel</button>',
+      function(root){
+        $("#vt-cancel", root).addEventListener("click", closeSheet);
+        var pad = wirePinPad("vt", function(pin){
+          vaultKey(pin, vaultBox.salt).then(function(key){
+            return crypto.subtle.decrypt({ name:"AES-GCM", iv:vaultBox.iv }, key, vaultBox.cipher);
+          }).then(function(plain){
+            vaultRevealed = new TextDecoder().decode(plain);
+            markTried("vault");
+            closeSheet(); render();
+            toast("Vault unlocked", "unlock");
+          }).catch(function(){ pad.error("That PIN can't open this vault."); });
+        });
+      }
+    );
+  });
+};
 
 /* ---------------- start ---------------- */
 render();
