@@ -218,6 +218,7 @@
   .quick button.violet .q-ic{background:var(--violet-soft);color:var(--violet)}
 
   .svc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .svc-grid.two{grid-template-columns:repeat(2,1fr)}
   .svc{
     background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
     padding:16px 10px 13px;display:flex;flex-direction:column;align-items:center;gap:9px;
@@ -1209,16 +1210,6 @@ function viewHome(){
       '<button data-go="buy" class="alt"><span class="q-ic">'+icon("coins",23)+'</span>Buy / Sell</button>'+
       '<button data-go="move" class="violet"><span class="q-ic">'+icon("swap",23)+'</span>Move</button>'+
     '</div>'+
-    '<h2 class="sec">Bills &amp; more</h2>'+
-    '<div class="svc-grid">'+
-      svcBtn("airtime") + svcBtn("data") + svcBtn("electricity") +
-      svcBtn("tv") +
-      '<button class="svc" data-go="gift"><span class="s-ic">'+icon("gift",22)+'</span>Gift cards</button>'+
-      '<button class="svc violet" data-go="agent"><span class="s-ic">'+icon("bot",22)+'</span>Agent mode</button>'+
-      '<button class="svc" data-go="events"><span class="s-ic">'+icon("ticket",22)+'</span>Events</button>'+
-      '<button class="svc" data-go="tickets"><span class="s-ic">'+icon("calendar",22)+'</span>My tickets'+(activeTicketCount() ? ' ('+activeTicketCount()+')' : '')+'</button>'+
-      '<button class="svc violet" data-go="vault"><span class="s-ic">'+icon("lock",22)+'</span>AI Vault</button>'+
-    '</div>'+
     (nextTicketHTML() || '')+
     checklistHTML()+
     '<div class="row" style="margin:26px 0 12px"><h2 class="sec grow" style="margin:0">Recent activity</h2>'+
@@ -1276,8 +1267,6 @@ function viewHomeSafety(){
       '<button data-go="bills" class="alt"><span class="q-ic">'+icon("zap",23)+'</span>Bills</button>'+
       '<button data-go="activity" class="alt"><span class="q-ic">'+icon("history",23)+'</span>Activity</button>'+
     '</div>'+
-    '<h2 class="sec">Bills &amp; more</h2>'+
-    '<div class="svc-grid">'+ svcBtn("airtime") + svcBtn("data") + svcBtn("electricity") + svcBtn("tv") + '</div>'+
     '<div class="row" style="margin:26px 0 12px"><h2 class="sec grow" style="margin:0">Recent activity</h2>'+
     '<button class="link-btn" data-go="activity">See all</button></div>'+
     (recent.length
@@ -1759,17 +1748,24 @@ MOUNTS.move = function(){
 function viewBills(){
   return '<div class="screen">'+
     '<div class="row"><div class="grow"><h1 class="screen-title" style="margin:0">Bills &amp; services</h1>'+
-    '<p class="sub">Pay everyday bills from your dollar balance, priced in naira — and buy event tickets that live in your wallet.</p></div>'+
+    '<p class="sub">'+(S.mode === "safety"
+      ? "Pay everyday bills from your dollar balance, priced in naira."
+      : "Everyday bills priced in naira, plus gift cards, tickets, agent mode and your AI Vault — all in one place.")+'</p></div>'+
     (S.mode === "safety" ? "" : bellBtnHTML())+'</div>'+
-    '<div class="svc-grid mt20">'+
+    '<h2 class="sec">Everyday bills</h2>'+
+    '<div class="svc-grid two">'+
       svcBtn("airtime") + svcBtn("data") + svcBtn("electricity") + svcBtn("tv") +
-      (S.mode === "safety" ? "" :
+    '</div>'+
+    (S.mode === "safety" ? "" :
+    '<h2 class="sec">More</h2>'+
+    '<div class="svc-grid">'+
       '<button class="svc" data-go="gift"><span class="s-ic">'+icon("gift",22)+'</span>Gift cards</button>'+
       '<button class="svc violet" data-go="agent"><span class="s-ic">'+icon("bot",22)+'</span>Agent mode</button>'+
       '<button class="svc" data-go="buy"><span class="s-ic">'+icon("coins",22)+'</span>Buy / Sell</button>'+
       '<button class="svc" data-go="events"><span class="s-ic">'+icon("ticket",22)+'</span>Events</button>'+
-      '<button class="svc" data-go="tickets"><span class="s-ic">'+icon("calendar",22)+'</span>My tickets</button>')+
-    '</div>'+
+      '<button class="svc" data-go="tickets"><span class="s-ic">'+icon("calendar",22)+'</span>My tickets'+(activeTicketCount() ? ' ('+activeTicketCount()+')' : '')+'</button>'+
+      '<button class="svc violet" data-go="vault"><span class="s-ic">'+icon("lock",22)+'</span>AI Vault</button>'+
+    '</div>')+
     (S.mode === "safety" ? "" :
     '<div class="card pad mt20"><div class="row"><span class="menu-ic violet">'+icon("bot",20)+'</span>'+
     '<span class="grow"><b>Let your agent handle small bills</b><span class="small" style="display:block">Set limits and rules once; your helper pays airtime and data inside them. You can revoke anytime.</span></span></div>'+
