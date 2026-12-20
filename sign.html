@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Rowpadi — Unshield 1 USDT with HOT Wallet</title>
+<style>
+  :root{
+    --bg:#f4f6f3; --card:#ffffff; --ink:#14201a; --muted:#5b6b62;
+    --line:#dfe7df; --accent:#0e7a4f; --accent-ink:#ffffff;
+    --warn-bg:#fff4e0; --warn-line:#e8b64c; --warn-ink:#6b4a00;
+    --err-bg:#fdecec; --err-line:#e08a8a; --err-ink:#7a1f1f;
+    --ok-bg:#e7f5ec; --ok-line:#8fd0ab; --ok-ink:#0b5a39;
+    --mono-bg:#f0f3f0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1512; --card:#16211b; --ink:#eaf2ec; --muted:#a7b8ad;
+      --line:#2a3a30; --accent:#1fae72; --accent-ink:#06130c;
+      --warn-bg:#2e2410; --warn-line:#a87f2e; --warn-ink:#f2cf8a;
+      --err-bg:#331818; --err-line:#8a4a4a; --err-ink:#f3b3b3;
+      --ok-bg:#123324; --ok-line:#2e7a52; --ok-ink:#a9e6c4;
+      --mono-bg:#0f1a14;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:560px;margin:0 auto;padding:28px 18px 40px}
+  h1{font-size:28px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:16px;line-height:1.45}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 14px}
+  .flow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .amt{flex:1 1 108px;min-width:0}
+  .amt .v{font-size:24px;font-weight:750;letter-spacing:-.01em}
+  .amt .l{color:var(--muted);font-size:13px;margin-top:2px;line-height:1.4;overflow-wrap:anywhere}
+  .arrow{font-size:22px;color:var(--accent);font-weight:700}
+  dl{margin:14px 0 0;display:grid;gap:10px}
+  dl div{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding-top:10px}
+  dt{color:var(--muted);font-size:14px}
+  dd{margin:0;font-size:14px;font-weight:650;text-align:right;overflow-wrap:anywhere}
+  .warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);
+        border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.5;margin:0 0 14px}
+  .warn strong{display:block;margin-bottom:2px}
+  .step{display:flex;gap:12px;align-items:flex-start}
+  .n{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+     display:grid;place-items:center;font-weight:750;font-size:14px;margin-top:2px}
+  .step h2{font-size:17px;margin:2px 0 4px}
+  .step p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.5}
+  .step .body{flex:1;min-width:0}
+  button{
+    min-height:48px;width:100%;border:0;border-radius:13px;cursor:pointer;
+    background:var(--accent);color:var(--accent-ink);
+    font:inherit;font-size:16px;font-weight:720;padding:12px 16px;
+  }
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #status{display:none;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.55;margin:0 0 14px;overflow-wrap:anywhere;white-space:pre-wrap}
+  #status.info{display:block;background:var(--card);border:1px solid var(--line)}
+  #status.ok{display:block;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--ok-ink)}
+  #status.err{display:block;background:var(--err-bg);border:1px solid var(--err-line);color:var(--err-ink)}
+  #resultWrap{display:none}
+  textarea{
+    width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:12px;
+    background:var(--mono-bg);color:var(--ink);padding:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;
+  }
+  .spacer{height:10px}
+  details{margin-top:4px}
+  summary{min-height:36px;display:flex;align-items:center;cursor:pointer;color:var(--muted);font-size:14px;font-weight:650}
+  pre{background:var(--mono-bg);border:1px solid var(--line);border-radius:12px;padding:12px;
+      font-size:11.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+  .fine{color:var(--muted);font-size:13px;line-height:1.55;margin:16px 2px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Unshield 1 USDT</h1>
+  <p class="sub">One approval in HOT Wallet signs the unshield of your confidential balance back to BNB Smart Chain. Nothing is sent until you paste the signed result back in chat.</p>
+
+  <section class="card" aria-label="Unshield details">
+    <div class="flow">
+      <div class="amt">
+        <div class="v">1.00 USDT</div>
+        <div class="l">Confidential balance<br>rowlandpayz.near</div>
+      </div>
+      <div class="arrow" aria-hidden="true">&rarr;</div>
+      <div class="amt">
+        <div class="v">0.99 USDT</div>
+        <div class="l">BSC wallet<br>0xF932&hellip;6BCD</div>
+      </div>
+    </div>
+    <dl>
+      <div><dt>Fee</dt><dd>~0.01 USDT</dd></div>
+      <div><dt>Signer must be</dt><dd>rowlandpayz.near</dd></div>
+      <div><dt>Recipient</dt><dd>intents.far</dd></div>
+      <div><dt>Signature deadline</dt><dd>23 Dec 2026, 14:58 UTC</dd></div>
+    </dl>
+  </section>
+
+  <div class="warn" role="alert">
+    <strong>Open this page in Chrome</strong>
+    Not in the Muse in-app preview. Paste the direct link from chat into Chrome, then tap the button below &mdash; it opens HOT Wallet for one approval. Keep this Chrome tab open and come back to it after approving.
+  </div>
+
+  <div class="warn" role="alert">
+    <strong>Stop if HOT shows any account other than rowlandpayz.near</strong>
+    Check the account in HOT before approving. This page never asks for a seed phrase or private key &mdash; never enter one anywhere.
+  </div>
+
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <section class="card">
+    <div class="step">
+      <div class="n">1</div>
+      <div class="body">
+        <h2>Connect &amp; sign in HOT Wallet</h2>
+        <p>Wait for the button to say &ldquo;Connect &amp; sign&rdquo;, then tap it. HOT opens for <strong>one</strong> approval that connects and signs together &mdash; approve promptly, keep this Chrome tab open, then come back to it. The signed result appears below.</p>
+        <button id="connectBtn" type="button" disabled>Loading HOT Wallet&hellip;</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="resultWrap">
+    <div class="step">
+      <div class="n">2</div>
+      <div class="body">
+        <h2>Copy the signed result</h2>
+        <p>Paste this back in chat so the unshield can be submitted and the 0.99 USDT payout to BSC tracked.</p>
+        <textarea id="result" readonly aria-label="Signed result JSON"></textarea>
+        <div class="spacer"></div>
+        <button id="copyBtn" type="button">Copy signed result</button>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary>Exact message being signed</summary>
+    <pre id="payloadPreview"></pre>
+  </details>
+
+  <p class="fine">This is a message signature (NEP-413), not a NEAR transaction &mdash; no NEAR gas is spent signing it. If the unshield fails after submission, funds refund to your confidential balance.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var EXPECTED_ACCOUNT = "rowlandpayz.near";
+  var MESSAGE = "{\"deadline\":\"2026-12-23T14:58:32.000Z\",\"intents\":[{\"intent\":\"transfer\",\"receiver_id\":\"d63dca7683ad9838a7ab7ec574299b1508bcda12c5ea3d462e4b77abbad3ed67\",\"tokens\":{\"imt:51e8f94d77b5e90dc9852ca6113771e11e8382ce69473a75e313e41665de7cbe:nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near\":\"1000000000000000000\"}}],\"signer_id\":\"rowlandpayz.near\"}";
+  var RECIPIENT = "intents.far";
+  var NONCE_B64 = "Vij2xgDhEPMXAPBxXfTp8xgcAr/ZzU/8U0s7Hd2AHOo=";
+  // Wallet id verified in the @hot-labs/near-connect manifest (v1.1.0):
+  // "hot-wallet" (features.signInAndSignMessage = true, so connect+sign
+  // is one approval; a connect-then-signMessage fallback is kept below).
+  var WALLET_ID = "hot-wallet";
+  var MODULE_URLS = [
+    "https://esm.sh/@hot-labs/near-connect@0.12.0",
+    "https://cdn.jsdelivr.net/npm/@hot-labs/near-connect@0.12.0/+esm",
+    "https://unpkg.com/@hot-labs/near-connect@0.12.0?module"
+  ];
+  // Wallet-list (manifest) sources, tried in order with a cache-bust query.
+  // The first two are the connector's own defaults / the same repo via
+  // jsDelivr; the executor file served by jsDelivr from hot-dao/near-selector
+  // is byte-identical to the raw.githubusercontent.com one.
+  var MANIFEST_URLS = [
+    "https://raw.githubusercontent.com/hot-dao/near-selector/refs/heads/main/repository/manifest.json",
+    "https://cdn.jsdelivr.net/gh/hot-dao/near-selector@main/repository/manifest.json",
+    "https://cdn.jsdelivr.net/gh/azbang/hot-connector/repository/manifest.json"
+  ];
+  var RAW_EXECUTOR = "https://raw.githubusercontent.com/hot-dao/near-selector/refs/heads/main/repository/hotwallet.js";
+  var MIRROR_EXECUTOR = "https://cdn.jsdelivr.net/gh/hot-dao/near-selector@main/repository/hotwallet.js";
+  // Exact hot-wallet entry from manifest v1.1.0, used only if every
+  // manifest source above is unreachable, so the wallet list is never empty.
+  // Executor points at the jsDelivr mirror of the same repo file.
+  var EMBEDDED_HOT_MANIFEST = {
+    version: "1.1.0",
+    wallets: [{
+      id: "hot-wallet",
+      name: "HOT Wallet",
+      icon: "https://app.hot-labs.org/images/hot/hot-icon.png",
+      description: "Secure multichain wallet",
+      website: "https://hot-labs.org/wallet",
+      version: "1.1.1",
+      executor: MIRROR_EXECUTOR,
+      type: "sandbox",
+      features: {
+        signMessage: true,
+        signInWithoutAddKey: true,
+        signInAndSignMessage: true,
+        signAndSendTransaction: true,
+        signAndSendTransactions: true,
+        signInWithFunctionCallKey: true,
+        signDelegateActions: true,
+        mainnet: true,
+        testnet: true
+      },
+      platform: {
+        web: "https://app.hot-labs.org",
+        chrome: "https://chromewebstore.google.com/detail/hot-wallet/pcndjhkinnkaohffealmlmhaepkpmgkb",
+        android: "https://play.google.com/store/apps/details?id=app.herewallet.hot",
+        ios: "https://apps.apple.com/us/app/hot-wallet/id6739558223"
+      },
+      permissions: {
+        storage: true,
+        allowsOpen: [
+          "https://chromewebstore.google.com",
+          "https://app.hot-labs.org",
+          "https://hot-labs.org",
+          "hotwallet://",
+                  ],
+        external: []
+      }
+    }]
+  };
+
+  var connectBtn = document.getElementById("connectBtn");
+  var copyBtn = document.getElementById("copyBtn");
+  var statusEl = document.getElementById("status");
+  var resultWrap = document.getElementById("resultWrap");
+  var resultEl = document.getElementById("result");
+
+  document.getElementById("payloadPreview").textContent =
+    "message: " + MESSAGE + "\n\nrecipient: " + RECIPIENT + "\n\nnonce (base64): " + NONCE_B64;
+
+  var connectorPromise = null;
+  var signedAccounts = null;
+  var diagnostics = "";
+  var busy = false;
+  var done = false;
+
+  function setStatus(kind, text) {
+    statusEl.className = kind;
+    statusEl.textContent = text;
+  }
+
+  function errText(err) {
+    if (!err) return "Unknown error.";
+    if (typeof err === "string") return err;
+    if (err.payload) {
+      try { return typeof err.payload === "string" ? err.payload : JSON.stringify(err.payload); } catch (e) { /* fall through */ }
+    }
+    if (err.message) return err.message;
+    try { return JSON.stringify(err); } catch (e) { return String(err); }
+  }
+
+  function nonceBytes() {
+    var bin = atob(NONCE_B64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (bytes.length !== 32) throw new Error("Nonce decoded to " + bytes.length + " bytes, expected 32. Do not sign.");
+    return bytes;
+  }
+
+  function withTimeout(promise, ms, message) {
+    return Promise.race([
+      promise,
+      new Promise(function (resolve, reject) {
+        setTimeout(function () { reject(new Error(message)); }, ms);
+      })
+    ]);
+  }
+
+  function fetchJson(url, ms) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
+    return fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .catch(function (err) {
+        if (timer) clearTimeout(timer);
+        throw err;
+      });
+  }
+
+  function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  // Fetch the wallet list ourselves (cache-busted, alternate CDNs) and hand
+  // it to the connector as an object, so a blocked manifest host cannot
+  // silently leave the wallet list empty ("Wallet not found").
+  async function loadManifest(forceEmbedded) {
+    var notes = [];
+    if (!forceEmbedded) {
+      for (var i = 0; i < MANIFEST_URLS.length; i++) {
+        var url = MANIFEST_URLS[i] + "?t=" + Date.now();
+        try {
+          var manifest = await fetchJson(url, 8000);
+          var wallets = manifest && manifest.wallets;
+          if (!Array.isArray(wallets)) throw new Error("manifest has no wallets array");
+          var target = null;
+          for (var j = 0; j < wallets.length; j++) {
+            if (wallets[j] && wallets[j].id === WALLET_ID) target = wallets[j];
+          }
+          if (!target) throw new Error(WALLET_ID + " not in manifest (" + wallets.length + " wallets)");
+          manifest = clone(manifest);
+          // If the raw GitHub host was not the one that answered, load the
+          // HOT executor from the jsDelivr mirror of the same repo file.
+          if (i > 0) {
+            manifest.wallets.forEach(function (w) {
+              if (w.id === WALLET_ID && w.executor === RAW_EXECUTOR) w.executor = MIRROR_EXECUTOR;
+            });
+          }
+          notes.push("wallet list loaded from " + MANIFEST_URLS[i] + " (" + wallets.length + " wallets)");
+          return { manifest: manifest, notes: notes, source: MANIFEST_URLS[i] };
+        } catch (err) {
+          notes.push(MANIFEST_URLS[i] + " failed: " + errText(err));
+        }
+      }
+    } else {
+      notes.push("retrying with the built-in HOT Wallet entry (jsDelivr executor)");
+    }
+    notes.push("using built-in HOT Wallet entry so the wallet list is not empty");
+    return { manifest: clone(EMBEDDED_HOT_MANIFEST), notes: notes, source: "built-in HOT entry" };
+  }
+
+  async function loadConnectorModule() {
+    var errors = [];
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = 0; i < MODULE_URLS.length; i++) {
+        var url = MODULE_URLS[i] + (pass === 1 ? (MODULE_URLS[i].indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now() : "");
+        try {
+          var mod = await import(url);
+          if (mod && mod.NearConnector) return mod.NearConnector;
+          throw new Error("NearConnector not found in module");
+        } catch (err) {
+          errors.push(url + " -> " + errText(err));
+        }
+      }
+    }
+    throw new Error("Could not load @hot-labs/near-connect from any CDN:\n" + errors.join("\n"));
+  }
+
+  function walletIds(connector) {
+    var wallets = [];
+    try { wallets = connector.availableWallets || []; } catch (e) { wallets = []; }
+    if (!wallets.length) wallets = connector.wallets || [];
+    return wallets.map(function (w) { return w && w.manifest && w.manifest.id; }).filter(Boolean);
+  }
+
+  async function buildConnector(forceEmbedded) {
+    var NearConnector = await loadConnectorModule();
+    var loaded = await loadManifest(forceEmbedded);
+    diagnostics = loaded.notes.join("\n");
+    // In-memory storage: localStorage can throw inside in-app browsers,
+    // which would fail connect() before HOT ever opens.
+    var mem = {};
+    var storage = {
+      get: function (k) { return Promise.resolve(k in mem ? mem[k] : null); },
+      set: function (k, v) { mem[k] = v; return Promise.resolve(); },
+      remove: function (k) { delete mem[k]; return Promise.resolve(); }
+    };
+    var connector = new NearConnector({
+      network: "mainnet",
+      autoConnect: false,
+      manifest: loaded.manifest,
+      storage: storage
+    });
+    signedAccounts = null;
+    if (connector.on) {
+      connector.on("wallet:signInAndSignMessage", function (t) {
+        if (t && t.accounts && t.accounts.length) signedAccounts = t.accounts;
+      });
+    }
+    // connect() before the wallet list is registered fails with
+    // "Wallet not found", so wait for the manifest, then for HOT itself.
+    await withTimeout(
+      Promise.resolve(connector.whenManifestLoaded),
+      20000,
+      "Wallet list did not finish loading within 20 seconds."
+    );
+    var ids = walletIds(connector);
+    for (var waited = 0; ids.indexOf(WALLET_ID) === -1 && waited < 3000; waited += 250) {
+      await new Promise(function (r) { setTimeout(r, 250); });
+      ids = walletIds(connector);
+    }
+    diagnostics += "\nwallets found: " + (ids.join(", ") || "none");
+    if (ids.indexOf(WALLET_ID) === -1) {
+      throw new Error("HOT Wallet (\"" + WALLET_ID + "\") is not in the loaded wallet list.\n" + diagnostics);
+    }
+    return connector;
+  }
+
+  function ensureConnector() {
+    if (connectorPromise) return connectorPromise;
+    connectorPromise = buildConnector(false);
+    connectorPromise.catch(function () { connectorPromise = null; });
+    return connectorPromise;
+  }
+
+  function extractSigned(accounts) {
+    if (!accounts || !accounts.length) return null;
+    for (var i = 0; i < accounts.length; i++) {
+      var acc = accounts[i];
+      if (!acc) continue;
+      var s = acc.signedMessage || acc;
+      if (s && s.signature) {
+        return {
+          accountId: s.accountId || acc.accountId,
+          publicKey: s.publicKey || acc.publicKey,
+          signature: s.signature
+        };
+      }
+    }
+    return null;
+  }
+
+  function showSigned(signed) {
+    if (!signed || !signed.accountId || !signed.publicKey || !signed.signature) {
+      throw new Error("HOT Wallet returned an incomplete signature: " + JSON.stringify(signed));
+    }
+    if (signed.accountId !== EXPECTED_ACCOUNT) {
+      resultWrap.style.display = "none";
+      resultEl.value = "";
+      setStatus("err", "STOP \u2014 this was signed by " + signed.accountId + ", not " + EXPECTED_ACCOUNT + ". The signed result is hidden and must not be used. Switch to " + EXPECTED_ACCOUNT + " in HOT Wallet and tap Connect & sign again.");
+      return false;
+    }
+    done = true;
+    resultEl.value = JSON.stringify({
+      accountId: signed.accountId,
+      publicKey: signed.publicKey,
+      signature: signed.signature
+    }, null, 2);
+    resultWrap.style.display = "block";
+    connectBtn.disabled = true;
+    connectBtn.textContent = "Signed \u2713";
+    resultWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+    setStatus("ok", "Signed as " + EXPECTED_ACCOUNT + " \u2713 Copy the result below and paste it back in chat. The unshield is only submitted after that.");
+    return true;
+  }
+
+  function normalizeSigned(result) {
+    if (!result) return null;
+    if (Array.isArray(result)) return extractSigned(result);
+    if (result.signature) {
+      return { accountId: result.accountId, publicKey: result.publicKey, signature: result.signature };
+    }
+    if (result.signedMessage) return normalizeSigned(result.signedMessage);
+    if (result.accounts) return extractSigned(result.accounts);
+    return null;
+  }
+
+  async function connectAndSignOnce(connector) {
+    signedAccounts = null;
+    // One HOT approval: signInAndSignMessage via connect({signMessageParams}).
+    var wallet = await connector.connect({
+      walletId: WALLET_ID,
+      signMessageParams: {
+        message: MESSAGE,
+        recipient: RECIPIENT,
+        nonce: nonceBytes()
+      }
+    });
+    var signed = extractSigned(signedAccounts);
+    var accounts = null;
+    if (!signed && wallet && wallet.getAccounts) {
+      accounts = await wallet.getAccounts({ network: "mainnet" }).catch(function () { return null; });
+      signed = extractSigned(accounts);
+    }
+    if (!signed && wallet && wallet.signMessage) {
+      // Fallback if connect+sign was not combined: verify the connected
+      // account first and stop before signing if it is not the signer.
+      var connectedId = accounts && accounts.length ? accounts[0].accountId : null;
+      if (connectedId && connectedId !== EXPECTED_ACCOUNT) {
+        throw new Error("STOP \u2014 HOT connected as " + connectedId + ", not " + EXPECTED_ACCOUNT + ". Nothing was signed. Switch to " + EXPECTED_ACCOUNT + " in HOT Wallet and tap Connect & sign again.");
+      }
+      setStatus("info", "Connected to HOT Wallet as " + EXPECTED_ACCOUNT + ". Approve the signature request in HOT, then return to this Chrome tab.");
+      signed = normalizeSigned(await wallet.signMessage({
+        message: MESSAGE,
+        recipient: RECIPIENT,
+        nonce: nonceBytes()
+      }));
+    }
+    if (!signed) {
+      throw new Error("HOT connected but returned no signed message. Accounts seen: " + JSON.stringify(signedAccounts) + ". Nothing was submitted \u2014 tap Connect & sign again.");
+    }
+    return signed;
+  }
+
+  function isLoadFailure(err) {
+    var text = errText(err).toLowerCase();
+    return text.indexOf("wallet not found") !== -1 ||
+      text.indexOf("failed to fetch") !== -1 ||
+      text.indexOf("networkerror") !== -1 ||
+      text.indexOf("load failed") !== -1 ||
+      text.indexOf("executor") !== -1 ||
+      text.indexOf("manifest") !== -1;
+  }
+
+  async function onConnect() {
+    if (busy || done) return;
+    busy = true;
+    connectBtn.disabled = true;
+    var hint = setTimeout(function () {
+      setStatus("info", "Still waiting for HOT Wallet\u2026 Approve in HOT as " + EXPECTED_ACCOUNT + ", then return to this Chrome tab and wait a few seconds. If HOT never opened, make sure this page is open in Chrome \u2014 not the Muse in-app preview.");
+    }, 20000);
+    try {
+      setStatus("info", "Loading the wallet list, then opening HOT Wallet for one approval \u2014 it must be " + EXPECTED_ACCOUNT + ". Approve promptly and keep this tab open.");
+      var connector = await ensureConnector();
+      var signed;
+      try {
+        signed = await connectAndSignOnce(connector);
+      } catch (err) {
+        if (!isLoadFailure(err)) throw err;
+        // Wallet-list / executor host unreachable: rebuild with the built-in
+        // HOT entry (jsDelivr executor) and try once more automatically.
+        setStatus("info", "First attempt failed to load (" + errText(err) + "). Retrying with the alternate HOT entry\u2026");
+        connectorPromise = null;
+        connector = await buildConnector(true);
+        connectorPromise = Promise.resolve(connector);
+        signed = await connectAndSignOnce(connector);
+      }
+      showSigned(signed);
+    } catch (err) {
+      connectorPromise = null;
+      setStatus("err", "Failed: " + errText(err) + "\nNothing was signed or submitted. Make sure this page is open in Chrome (not the Muse preview), check your connection, then tap Connect & sign again. If it still fails, screenshot this exact error and send it in chat.\n" + diagnostics);
+    } finally {
+      clearTimeout(hint);
+      busy = false;
+      connectBtn.disabled = done;
+      connectBtn.textContent = done ? "Signed \u2713" : "Connect & sign with HOT Wallet";
+    }
+  }
+
+  async function preload() {
+    setStatus("info", "Loading HOT Wallet connector and wallet list\u2026");
+    try {
+      await ensureConnector();
+      connectBtn.disabled = false;
+      connectBtn.textContent = "Connect & sign with HOT Wallet";
+      setStatus("info", "Ready \u2014 HOT Wallet found in the wallet list. Tap \u201CConnect & sign with HOT Wallet\u201D, approve once in HOT as " + EXPECTED_ACCOUNT + ", then return to this tab.\n" + diagnostics);
+    } catch (err) {
+      connectBtn.disabled = false;
+      connectBtn.textContent = "Retry: Connect & sign with HOT Wallet";
+      setStatus("err", "Could not load the wallet connector: " + errText(err) + "\nCheck your connection, make sure this page is open in Chrome (not the Muse preview), and tap the button to retry.\n" + diagnostics);
+    }
+  }
+
+  async function onCopy() {
+    var text = resultEl.value;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = "Copied \u2713 Paste it in chat";
+    } catch (err) {
+      resultEl.focus();
+      resultEl.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      copyBtn.textContent = ok ? "Copied \u2713 Paste it in chat" : "Select the text above and copy manually";
+    }
+    setTimeout(function () { copyBtn.textContent = "Copy signed result"; }, 4000);
+  }
+
+  connectBtn.addEventListener("click", onConnect);
+  copyBtn.addEventListener("click", onCopy);
+  preload();
+})();
+</script>
+</body>
+</html>
