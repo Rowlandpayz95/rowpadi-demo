@@ -1167,7 +1167,6 @@ function showReceipt(tx){
 }
 
 function viewHome(){
-  var savedTotal = S.goals.reduce(function(a,g){ return a + g.savedCents; }, 0);
   var recent = S.txs.slice(0,4);
   return '<div class="screen">'+
     homeHeader()+
@@ -1183,13 +1182,6 @@ function viewHome(){
         '<span class="p-bal num" style="display:block">'+balNgn(S.privateCents)+'</span>'+
         '<span class="p-usd num">'+balUsd(S.privateCents)+'</span>'+
         '<span class="p-note">'+icon(S.kycVerified ? "shield" : "lock",14)+' '+(S.kycVerified ? "Balances and payments hidden from public view" : "Locked — high-level KYC required before first use · tap to verify")+'</span>'+
-      '</button>'+
-      '<button class="card pad row" data-go="saving" style="text-align:left;width:100%">'+
-        '<span class="menu-ic">'+icon("piggy",21)+'</span>'+
-        '<span class="grow"><span style="display:block;font-weight:800">Saving pocket</span>'+
-        '<span class="small">'+(S.goals.length ? S.goals.length + (S.goals.length===1?" goal":" goals") + " · tap to manage" : "No goals yet — start one for rent, fees, anything")+'</span></span>'+
-        '<span style="text-align:right"><span class="num" style="display:block;font-weight:800;font-size:17px">'+balNgn(savedTotal)+'</span>'+
-        '<span class="tiny num">'+(masked() ? "" : fmtUsd(savedTotal))+'</span></span>'+
       '</button>'+
     '</div>'+
 (S.ngnBalance > 0
