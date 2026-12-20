@@ -406,6 +406,7 @@
     <h1>The dollar wallet that keeps your business your business.</h1>
     <p class="lede">This is a public demo of Rowpadi — your money padi — by Rowlandpayz Exchange Ltd. It runs entirely in your browser with test money — try every feature, break nothing, and tell us what feels confusing.</p>
     <ul class="try">
+      <li><span class="dot" data-ic="bank"></span><span><b>Deposit</b> — bank transfer to a partner virtual account, or USDC/USDT crypto from BNB Chain / NEAR, landing in Main. Demo details only; no bank or ramp partner is signed yet.</span></li>
       <li><span class="dot" data-ic="shield"></span><span><b>Private pocket</b> — after high-level KYC, move money where balances and payments stay hidden from public view.</span></li>
       <li><span class="dot" data-ic="key"></span><span><b>Safety PIN</b> — a second PIN that opens only a small decoy balance if you're ever forced to unlock your phone.</span></li>
       <li><span class="dot" data-ic="lock"></span><span><b>Private AI Vault</b> — lock a note or invoice on your device with real encryption; only your PIN opens it. Private AI inside a TEE is Phase 2 roadmap, not live.</span></li>
@@ -709,6 +710,7 @@ function render(){
     case "profile": html = S.mode === "safety" ? viewProfileSafety() : viewProfile(); break;
     case "send": html = viewSend(); break;
     case "receive": html = viewReceive(); break;
+    case "deposit": html = S.mode === "safety" ? viewHomeSafety() : viewDeposit(); break;
     case "move": html = viewMove(); break;
     case "servicePay": html = viewServicePay(); break;
     case "gift": html = viewGift(); break;
@@ -1010,7 +1012,7 @@ function finishOnboarding(){
       '<div class="kv"><span class="k">Private pocket</span><span class="v">Locked until high-level KYC</span></div>'+
       '<div class="kv"><span class="k">Prototype rate</span><span class="v num">₦1,550 = $1</span></div>'+
     '</div>'+
-    '<p class="small mt16">Good first moves: complete the simulated <b>high-level KYC</b> to unlock your <b>Private pocket</b>, compare <b>gift-card vendors</b>, buy a demo <b>event ticket</b> under Bills &amp; services, then set a <b>Safety PIN</b> under Profile. The home screen keeps a checklist for you.</p>'+
+    '<p class="small mt16">Good first moves: try a <b>deposit</b> by bank transfer or crypto, complete the simulated <b>high-level KYC</b> to unlock your <b>Private pocket</b>, compare <b>gift-card vendors</b>, buy a demo <b>event ticket</b> under Bills &amp; services, then set a <b>Safety PIN</b> under Profile. The home screen keeps a checklist for you.</p>'+
     '<button class="btn mt16" id="welcome-done">Start exploring</button>',
     function(root){
       $("#welcome-done", root).addEventListener("click", closeSheet);
@@ -1064,6 +1066,7 @@ function wireEye(){
   if (b) b.addEventListener("click", function(){ S.hideBalances = !S.hideBalances; render(); });
 }
 var TRY_ITEMS = [
+  ["deposit","Deposit by bank transfer or crypto","deposit"],
   ["kyc","Complete high-level KYC for privacy","move"],
   ["private","Move money to your Private pocket","move"],
   ["gift","Compare gift-card vendors & settle in naira","gift"],
@@ -1103,7 +1106,8 @@ function txIconHTML(tx){
   else if (tx.kind === "receive" || tx.kind === "test_funds" || tx.kind === "link_paid") ic = "arrowDL";
   else if (SERVICE_META[tx.kind]) ic = SERVICE_META[tx.kind].icon;
   else if (tx.kind === "gift_card") ic = "gift";
-  else if (tx.kind === "buy_coins" || tx.kind === "swap_in" || tx.kind === "ramp_buy" || tx.kind === "ramp_sell") ic = "coins";
+  else if (tx.kind === "buy_coins" || tx.kind === "swap_in" || tx.kind === "ramp_buy" || tx.kind === "ramp_sell" || tx.kind === "deposit_crypto") ic = "coins";
+  else if (tx.kind === "deposit_bank") ic = "bank";
   else if (tx.kind === "withdraw_ngn") ic = "bank";
   else if (tx.kind === "ngn_settle") ic = "bank";
   else if (tx.kind === "savings_in" || tx.kind === "savings_out" || tx.kind === "auto_save") ic = "piggy";
@@ -1140,6 +1144,7 @@ function showReceipt(tx){
   ];
   if (tx.note) lines.push(["Note", tx.note]);
   if (tx.meta && tx.meta.token) lines.push(["Meter token", tx.meta.token]);
+  if (tx.meta && tx.meta.depositLines) tx.meta.depositLines.forEach(function(l){ lines.push(l); });
   if (tx.meta && tx.meta.ramp){
     lines.push([tx.meta.partnerRole, tx.meta.partner]);
     lines.push(["Rowpadi's role", tx.meta.rowpadiRole]);
@@ -1196,7 +1201,8 @@ function viewHome(){
         '<span class="grow"><b>Unlock the Private pocket</b><span class="small" style="display:block">Privacy features need high-level KYC first — privacy from the public, never from regulators. Simulated, takes a minute.</span></span>'+
         '<span class="pill violet">Verify</span></button>'
       : '')+
-    '<div class="quick mt20">'+
+    '<button class="btn lime mt16" data-go="deposit">'+icon("plus",19)+' Deposit · bank or crypto</button>'+
+    '<div class="quick mt16">'+
       '<button data-go="send"><span class="q-ic">'+icon("send",23)+'</span>Send</button>'+
       '<button data-go="receive" class="alt"><span class="q-ic">'+icon("receive",23)+'</span>Receive</button>'+
       '<button data-go="buy" class="alt"><span class="q-ic">'+icon("coins",23)+'</span>Buy / Sell</button>'+
@@ -1736,6 +1742,307 @@ MOUNTS.move = function(){
   });
 };
 
+/* ---------------- deposit: bank transfer + crypto ----------------
+   One clean money-in screen, two choices only. Bank: Phase 1 launch
+   model with a SINGLE disclosed bank/ramp partner (demo partner here —
+   none signed yet), a virtual account in the user's name, the rate and
+   total fee shown BEFORE transfer, and the disclosed two-leg NEAR
+   Intents settlement. This is separate from Buy / Sell, which stays a
+   Phase 2 multi-partner comparison preview. Crypto: USDC/USDT on
+   BNB Chain first or NEAR, demo address + demo QR, wrong-network
+   warning and a minimum. Both land in Main (public); Move to Private
+   is the shield step. No PIN to receive money. Demo account/address
+   details are deliberately unusable — never send real money to them. */
+var depositDraft = { method:"bank", bankAsset:"USDC", bankAmount:"20000",
+                     cryptoAsset:"USDC", network:"bnb", cryptoAmount:"25" };
+var DEPOSIT_BANK_RATE = 1562;      /* demo partner rate, not a live quote */
+var DEPOSIT_BANK_FEE_PCT = 0.8;    /* total, both legs: partner 0.5% + NEAR Intents 0.3% (demo) */
+var DEPOSIT_CRYPTO_MIN_CENTS = 500;
+var DEPOSIT_NETWORKS = {
+  bnb:  { label:"BNB Chain (BEP-20)", short:"BNB Chain", feeCents:10 },
+  near: { label:"NEAR", short:"NEAR", feeCents:0 }
+};
+function depositParse(v){ return parseFloat(String(v).replace(/[^\d.]/g, "")) || 0; }
+function depositBankQuote(){
+  var amt = Math.round(depositParse(depositDraft.bankAmount));
+  var fee = Math.round(amt * DEPOSIT_BANK_FEE_PCT / 100);
+  var cents = Math.max(0, Math.round((amt - fee) / DEPOSIT_BANK_RATE * 100));
+  return { amt:amt, fee:fee, cents:cents, asset:depositDraft.bankAsset };
+}
+function depositCryptoQuote(){
+  var gross = Math.round(depositParse(depositDraft.cryptoAmount) * 100);
+  var feeCents = DEPOSIT_NETWORKS[depositDraft.network].feeCents;
+  return { gross:gross, feeCents:feeCents, cents:Math.max(0, gross - feeCents),
+           asset:depositDraft.cryptoAsset, network:depositDraft.network };
+}
+function depositAddress(){
+  return depositDraft.network === "near"
+    ? "demo_only_" + S.username + ".near"
+    : "0xDEMO7f3a9c2e41b85d06f2a91c4e7ROWPADI";
+}
+function depositQuoteHTML(){
+  if (depositDraft.method === "bank"){
+    var q = depositBankQuote();
+    if (!q.amt) return '<p class="small" style="margin:0">Enter an amount to see the rate, total fee and exactly what lands in Main — before you transfer anything.</p>';
+    return '<div class="kv"><span class="k">You transfer</span><span class="v num">'+fmtNgn(q.amt)+'</span></div>'+
+      '<div class="kv"><span class="k">Total fee (both legs, demo)</span><span class="v num">'+fmtNgn(q.fee)+'</span></div>'+
+      '<div class="kv"><span class="k">Demo partner rate</span><span class="v num">'+fmtNgn(DEPOSIT_BANK_RATE)+' = $1</span></div>'+
+      '<div class="kv"><span class="k">You receive in Main</span><span class="v num">'+fmtUsd(q.cents)+' '+q.asset+'</span></div>'+
+      '<p class="tiny mt8" style="margin-bottom:0">Demo rate, not a live quote. Balances are valued at the prototype rate ₦1,550 = $1, so your naira balance can differ slightly from the amount transferred.</p>';
+  }
+  var c = depositCryptoQuote();
+  var net = DEPOSIT_NETWORKS[c.network];
+  if (!c.gross) return '<p class="small" style="margin:0">Enter an amount to see what lands in Main. Minimum $5.00 in this demo.</p>';
+  return '<div class="kv"><span class="k">You send ('+net.short+')</span><span class="v num">'+fmtUsd(c.gross)+' '+c.asset+'</span></div>'+
+    '<div class="kv"><span class="k">'+(c.network === "bnb" ? "NEAR Intents fee (demo)" : "Deposit fee (demo)")+'</span><span class="v num">'+fmtUsd(c.feeCents)+'</span></div>'+
+    '<div class="kv"><span class="k">You receive in Main</span><span class="v num">'+fmtUsd(c.cents)+' '+c.asset+' · '+fmtNgn(ngnOf(c.cents))+'</span></div>'+
+    '<p class="tiny mt8" style="margin-bottom:0">Sending-wallet network fees are separate in the real app and shown by that wallet before you confirm.</p>';
+}
+function viewDeposit(){
+  var bank = depositDraft.method === "bank";
+  return '<div class="screen">'+ backRow("Deposit")+
+    '<p class="sub">Add money to your <b>Main pocket</b> ('+fmtNgn(ngnOf(S.mainCents))+') in a few taps. Two ways only — bank transfer or crypto. Card and agent cash come later.</p>'+
+    '<div class="seg mt16" id="dep-method" role="group" aria-label="Deposit method">'+
+      '<button data-m="bank" class="'+(bank?"sel":"")+'">Bank transfer</button>'+
+      '<button data-m="crypto" class="'+(!bank?"sel":"")+'">Crypto</button></div>'+
+    (bank ? depositBankHTML() : depositCryptoHTML())+
+  '</div>';
+}
+function depositBankHTML(){
+  return '<label class="field mt20"><span class="flabel">Amount to transfer</span>'+
+      '<span class="amount-wrap"><span class="cur">₦</span><input class="input num" id="dep-amount" placeholder="0" inputmode="numeric" value="'+esc(depositDraft.bankAmount)+'"></span>'+
+      '<span class="ferr" id="dep-err"></span></label>'+
+    '<div class="chips" id="dep-quick">'+[5000,10000,25000,50000].map(function(a){
+      return '<button class="chip num" data-amt="'+a+'">'+fmtNgn(a)+'</button>';
+    }).join("")+'</div>'+
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:18px 0 7px">Receive as</span>'+
+    '<div class="seg" id="dep-asset"><button data-a="USDC" class="'+(depositDraft.bankAsset==="USDC"?"sel":"")+'">USDC</button>'+
+    '<button data-a="USDT" class="'+(depositDraft.bankAsset==="USDT"?"sel":"")+'">USDT</button></div>'+
+    '<div class="card pad mt16" id="dep-quote" role="status">'+depositQuoteHTML()+'</div>'+
+    '<h2 class="sec">Your virtual account</h2>'+
+    '<div class="card pad">'+
+      '<div class="kv"><span class="k">Bank</span><span class="v">Demo Partner Bank (not a real bank)</span></div>'+
+      '<div class="kv"><span class="k">Account name</span><span class="v">ROWPADI / @'+esc(S.username)+' (demo)</span></div>'+
+      '<div class="kv"><span class="k">Account number</span><span class="v num">9000 1234 56</span></div>'+
+      '<button class="btn ghost mt16" id="dep-copy">'+icon("copy",16)+' Copy demo details</button>'+
+    '</div>'+
+    '<div class="note-box amber mt16">'+icon("alert",18)+'<span><b>Demo details only.</b> No bank or ramp partner is signed yet — never transfer real money to this account.</span></div>'+
+    '<div class="note-box mt12">'+icon("bank",18)+'<span><b>How it will work:</b> after KYC/BVN, transfer naira from any Nigerian bank (GTB, Access, OPay and the rest) to your partner virtual account. The single disclosed launch partner holds the naira and is the seller of record; Rowpadi is the disclosed agent. Settlement is two-leg — the partner delivers '+depositDraft.bankAsset+' on another network, then NEAR Intents swaps it into native NEAR '+depositDraft.bankAsset+' in Main. If the second leg fails, your naira is refunded under the partner’s rules.</span></div>'+
+    '<button class="btn mt20" id="dep-simulate">Simulate bank transfer (demo)</button>'+
+    '<p class="tiny center mt12">No PIN needed to receive money. Test funds only — no real transfer happens.</p>';
+}
+function depositCryptoHTML(){
+  var net = DEPOSIT_NETWORKS[depositDraft.network];
+  var addr = depositAddress();
+  return '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:20px 0 7px">Coin</span>'+
+    '<div class="seg" id="dep-asset"><button data-a="USDC" class="'+(depositDraft.cryptoAsset==="USDC"?"sel":"")+'">USDC</button>'+
+    '<button data-a="USDT" class="'+(depositDraft.cryptoAsset==="USDT"?"sel":"")+'">USDT</button></div>'+
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:16px 0 7px">Network</span>'+
+    '<div class="seg" id="dep-network"><button data-n="bnb" class="'+(depositDraft.network==="bnb"?"sel":"")+'">BNB Chain</button>'+
+    '<button data-n="near" class="'+(depositDraft.network==="near"?"sel":"")+'">NEAR</button></div>'+
+    '<div class="card pad center mt16">'+
+      '<div class="qr-box" style="border:none;padding:6px">'+demoQrSVG(addr + depositDraft.cryptoAsset + depositDraft.network)+'</div>'+
+      '<div style="font-weight:800;margin-top:8px">'+depositDraft.cryptoAsset+' · '+net.label+'</div>'+
+      '<div class="small num mt8" style="background:var(--surface-2);border-radius:10px;padding:10px 12px;word-break:break-all">'+esc(addr)+'</div>'+
+      '<p class="tiny mt8">Demo QR-style code and demo address — deliberately unusable.</p>'+
+      '<button class="btn ghost mt12" id="dep-copy">'+icon("copy",16)+' Copy demo address</button>'+
+    '</div>'+
+    '<div class="note-box amber mt16">'+icon("alert",18)+'<span><b>Only send '+depositDraft.cryptoAsset+' on '+net.label+' to this address.</b> The wrong coin or network may be lost for good. Minimum $5.00. Never send real crypto to this demo address.</span></div>'+
+    '<label class="field mt20"><span class="flabel">Amount to simulate</span>'+
+      '<span class="amount-wrap"><span class="cur">$</span><input class="input num" id="dep-amount" placeholder="0" inputmode="decimal" value="'+esc(depositDraft.cryptoAmount)+'"></span>'+
+      '<span class="fhint">As if sent from HOT Wallet, an exchange or another wallet.</span>'+
+      '<span class="ferr" id="dep-err"></span></label>'+
+    '<div class="chips" id="dep-quick">'+[10,25,50,100].map(function(a){
+      return '<button class="chip num" data-amt="'+a+'">$'+a+'</button>';
+    }).join("")+'</div>'+
+    '<div class="card pad mt16" id="dep-quote" role="status">'+depositQuoteHTML()+'</div>'+
+    '<div class="note-box mt12">'+icon("info",18)+'<span>'+(depositDraft.network === "bnb"
+      ? '<b>BNB Chain → NEAR:</b> your '+depositDraft.cryptoAsset+' arrives via NEAR Intents as native NEAR '+depositDraft.cryptoAsset+' in Main.'
+      : '<b>Native NEAR:</b> your '+depositDraft.cryptoAsset+' lands directly in Main, no swap needed.')+
+      ' Deposits land in Main, which is public — then <b>Move to Private</b> shields it from public view. Privacy from the public, never from regulators.</span></div>'+
+    '<button class="btn mt20" id="dep-simulate">Simulate crypto arrival (demo)</button>'+
+    '<p class="tiny center mt12">No PIN needed to receive money. Test funds only — no real crypto moves.</p>';
+}
+MOUNTS.deposit = function(){
+  if (S.mode === "safety"){ wireCommon(document); return; }
+  wireBack(document);
+  function rerender(){
+    var y = $("#view").scrollTop;
+    render();
+    $("#view").scrollTop = y;
+  }
+  $all("#dep-method button").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (depositDraft.method === b.getAttribute("data-m")) return;
+      depositDraft.method = b.getAttribute("data-m");
+      render(); $("#view").scrollTop = 0;
+    });
+  });
+  $all("#dep-asset button").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (depositDraft.method === "bank") depositDraft.bankAsset = b.getAttribute("data-a");
+      else depositDraft.cryptoAsset = b.getAttribute("data-a");
+      rerender();
+    });
+  });
+  $all("#dep-network button").forEach(function(b){
+    b.addEventListener("click", function(){
+      depositDraft.network = b.getAttribute("data-n");
+      rerender();
+    });
+  });
+  var input = $("#dep-amount");
+  input.addEventListener("input", function(){
+    if (depositDraft.method === "bank") depositDraft.bankAmount = input.value;
+    else depositDraft.cryptoAmount = input.value;
+    $("#dep-err").classList.remove("show");
+    $("#dep-quote").innerHTML = depositQuoteHTML();
+  });
+  $all("#dep-quick [data-amt]").forEach(function(b){
+    b.addEventListener("click", function(){
+      input.value = b.getAttribute("data-amt");
+      input.dispatchEvent(new Event("input"));
+    });
+  });
+  $("#dep-copy").addEventListener("click", function(){
+    if (depositDraft.method === "bank"){
+      copyText("DEMO ONLY — do not transfer real money\nDemo Partner Bank (not a real bank)\nROWPADI / @" + S.username + " (demo)\n9000 1234 56", "Demo details copied");
+    } else {
+      copyText("DEMO ONLY — do not send real crypto\n" + depositDraft.cryptoAsset + " · " + DEPOSIT_NETWORKS[depositDraft.network].label + "\n" + depositAddress(), "Demo address copied");
+    }
+  });
+  $("#dep-simulate").addEventListener("click", function(){
+    var err = $("#dep-err");
+    err.classList.remove("show");
+    if (depositDraft.method === "bank"){
+      var q = depositBankQuote();
+      if (q.amt < 1000){
+        err.textContent = "Enter at least ₦1,000 in this demo.";
+        err.classList.add("show"); input.focus(); return;
+      }
+      runDepositSimulation("Bank deposit on its way…", [
+        ["Transfer received", fmtNgn(q.amt) + " lands in your partner virtual account (simulated — no real transfer)."],
+        ["Leg 1 — partner delivers", "The demo bank partner (seller of record) confirms at " + fmtNgn(DEPOSIT_BANK_RATE) + " = $1 and delivers " + q.asset + " on another network."],
+        ["Leg 2 — NEAR Intents swap", "Swapped into native NEAR " + q.asset + ". Total fee for both legs: " + fmtNgn(q.fee) + "."],
+        ["In your Main pocket", fmtUsd(q.cents) + " " + q.asset + " is ready to spend, save or move to Private."]
+      ], function(){ finishBankDeposit(q); });
+    } else {
+      var c = depositCryptoQuote();
+      var net = DEPOSIT_NETWORKS[c.network];
+      if (c.gross < DEPOSIT_CRYPTO_MIN_CENTS){
+        err.textContent = "Minimum crypto deposit in this demo is $5.00.";
+        err.classList.add("show"); input.focus(); return;
+      }
+      runDepositSimulation("Crypto deposit on its way…", c.network === "bnb" ? [
+        ["Seen on BNB Chain", fmtUsd(c.gross) + " " + c.asset + " arrives at your demo address (simulated — no real crypto)."],
+        ["NEAR Intents swap", "Swapped into native NEAR " + c.asset + ". Demo fee: " + fmtUsd(c.feeCents) + "."],
+        ["In your Main pocket", fmtUsd(c.cents) + " " + c.asset + " is ready — Move to Private shields it."]
+      ] : [
+        ["Seen on NEAR", fmtUsd(c.gross) + " " + c.asset + " arrives at your demo address (simulated — no real crypto)."],
+        ["Confirmed", "Native NEAR " + c.asset + ", no swap needed."],
+        ["In your Main pocket", fmtUsd(c.cents) + " " + c.asset + " is ready — Move to Private shields it."]
+      ], function(){ finishCryptoDeposit(c); });
+    }
+  });
+};
+function runDepositSimulation(title, steps, finish){
+  openSheet(
+    '<h2>'+esc(title)+'</h2>'+
+    '<p class="sub">Simulated in seconds here. Real deposits take minutes, and the app would show each step live.</p>'+
+    '<div class="steps">'+steps.map(function(s, i){
+      return '<div class="step-row" data-step="'+i+'"><span class="step-ic">'+(i+1)+'</span>'+
+        '<span><b>'+esc(s[0])+'</b><span class="small" style="display:block">'+esc(s[1])+'</span></span></div>';
+    }).join("")+'</div>',
+    function(root){
+      var rows = $all("[data-step]", root);
+      var i = 0;
+      function advance(){
+        if (i > 0){
+          rows[i-1].classList.remove("doing");
+          rows[i-1].classList.add("done");
+          $(".step-ic", rows[i-1]).innerHTML = icon("check",15);
+        }
+        if (i >= rows.length){ finish(); return; }
+        rows[i].classList.add("doing");
+        $(".step-ic", rows[i]).innerHTML = '<span class="spinner"></span>';
+        i++;
+        setTimeout(advance, 850);
+      }
+      advance();
+    }
+  );
+}
+function finishBankDeposit(q){
+  S.mainCents += q.cents;
+  var detail = [
+    ["You transferred", fmtNgn(q.amt) + " (simulated)"],
+    ["Total fee (both legs)", fmtNgn(q.fee)],
+    ["Demo partner rate", fmtNgn(DEPOSIT_BANK_RATE) + " = $1"],
+    ["You received", fmtUsd(q.cents) + " " + q.asset + " (native NEAR)"],
+    ["Seller of record", "Demo bank partner (none signed yet)"],
+    ["Rowpadi’s role", "Disclosed agent / interface only"]
+  ];
+  var tx = addTx("deposit_bank", "main", "Bank deposit — " + q.asset,
+    fmtNgn(q.amt) + " bank transfer → " + fmtUsd(q.cents) + " " + q.asset + " · DEMO partner",
+    q.cents, { ngn: Math.round(ngnOf(q.cents)),
+      note: "Simulated partner virtual-account deposit — no bank or ramp partner signed yet, no real money moved.",
+      meta: { depositLines: detail } });
+  finishDeposit(tx, q.cents, "Bank deposit received",
+    fmtUsd(q.cents) + " " + q.asset + " landed in your Main pocket (simulated).", detail);
+}
+function finishCryptoDeposit(c){
+  var net = DEPOSIT_NETWORKS[c.network];
+  S.mainCents += c.cents;
+  var detail = [
+    ["You sent", fmtUsd(c.gross) + " " + c.asset + " · " + net.label + " (simulated)"],
+    [c.network === "bnb" ? "NEAR Intents fee (demo)" : "Deposit fee (demo)", fmtUsd(c.feeCents)],
+    ["You received", fmtUsd(c.cents) + " " + c.asset + " (native NEAR)"],
+    ["Demo address", depositAddress()]
+  ];
+  var tx = addTx("deposit_crypto", "main", "Crypto deposit — " + c.asset,
+    net.short + " → Main pocket · demo address",
+    c.cents, { ngn: Math.round(ngnOf(c.cents)),
+      note: "Simulated crypto deposit to a demo address — no real crypto moved.",
+      meta: { depositLines: detail } });
+  finishDeposit(tx, c.cents, "Crypto deposit received",
+    fmtUsd(c.cents) + " " + c.asset + " landed in your Main pocket (simulated).", detail);
+}
+function finishDeposit(tx, cents, title, sub, detail){
+  markTried("deposit");
+  pushNotification("deposit", "🔔 " + title,
+    sub + " Main balance " + fmtNgn(ngnOf(S.mainCents)) + ". Reference " + tx.ref + ".",
+    { txId: tx.id });
+  var lines = detail.concat([
+    ["Into", "Main pocket"],
+    ["Main balance", fmtNgn(ngnOf(S.mainCents)) + " (" + fmtUsd(S.mainCents) + ")"],
+    ["Reference", tx.ref]
+  ]);
+  openSheet(
+    '<div class="success-ic">'+icon("check",36)+'</div>'+
+    '<h2 class="center">'+esc(title)+'</h2>'+
+    '<p class="sub center">'+esc(sub)+' 🔔 A notification is waiting in your inbox.</p>'+
+    '<div class="card pad mt16">'+lines.map(function(l){
+      return '<div class="kv"><span class="k">'+esc(l[0])+'</span><span class="v num">'+esc(l[1])+'</span></div>';
+    }).join("")+'</div>'+
+    '<p class="tiny center mt12">Demo receipt — test funds only, no real money moved.</p>'+
+    '<button class="btn mt16" id="dep-private">'+icon("lock",17)+' Move to Private</button>'+
+    '<button class="btn ghost mt12" id="dep-done">Done</button>'+
+    '<button class="btn outline mt12" id="dep-receipt">'+icon("copy",17)+' Copy receipt</button>',
+    function(root){
+      $("#dep-done", root).addEventListener("click", function(){ closeSheet(); go("home"); });
+      $("#dep-private", root).addEventListener("click", function(){
+        moveDraft = { from:"main", to:"private", amountNgn:String(Math.floor(ngnOf(cents))) };
+        closeSheet(); go("move");
+      });
+      $("#dep-receipt", root).addEventListener("click", function(){
+        copyText("Rowpadi demo receipt\n" + title + "\n" +
+          lines.map(function(l){ return l[0] + ": " + l[1]; }).join("\n") +
+          "\n(Test money only — demo)", "Receipt copied");
+      });
+    }
+  );
+}
+
 /* ---------------- bills ---------------- */
 function viewBills(){
   return '<div class="screen">'+
@@ -1751,6 +2058,7 @@ function viewBills(){
     (S.mode === "safety" ? "" :
     '<h2 class="sec">More</h2>'+
     '<div class="svc-grid">'+
+      '<button class="svc" data-go="deposit"><span class="s-ic">'+icon("plus",22)+'</span>Deposit</button>'+
       '<button class="svc" data-go="gift"><span class="s-ic">'+icon("gift",22)+'</span>Gift cards</button>'+
       '<button class="svc violet" data-go="agent"><span class="s-ic">'+icon("bot",22)+'</span>Agent mode</button>'+
       '<button class="svc" data-go="buy"><span class="s-ic">'+icon("coins",22)+'</span>Buy / Sell</button>'+
@@ -4233,6 +4541,7 @@ function notifIcon(kind){
   if (kind === "transfer") return "send";
   if (kind === "calendar") return "calendar";
   if (kind === "ramp") return "coins";
+  if (kind === "deposit") return "arrowDL";
   return "bell";
 }
 function viewNotifications(){
@@ -4241,7 +4550,7 @@ function viewNotifications(){
     '<div class="back-row"><button class="icon-btn" id="back-btn" aria-label="Go back">'+icon("chevL",20)+'</button>'+
     '<h1 class="grow">Notifications 🔔</h1>'+
     (S.notifications.length ? '<button class="link-btn" id="notif-read-all">Mark all read</button>' : '')+'</div>'+
-    '<p class="sub">Buy / Sell settlement alerts 🔔, ticket confirmations, event reminders and postponement / cancellation alerts land here. In the real app these also arrive as push notifications.</p>'+
+    '<p class="sub">Deposit and Buy / Sell settlement alerts 🔔, ticket confirmations, event reminders and postponement / cancellation alerts land here. In the real app these also arrive as push notifications.</p>'+
     (upcoming.length
       ? '<h2 class="sec">Scheduled event reminders</h2><div class="stack">'+
         upcoming.map(function(t){
@@ -4268,7 +4577,7 @@ function viewNotifications(){
           '</button>';
         }).join("")+'</div>'
       : '<div class="card empty"><div class="e-ic">'+icon("bell",28)+'</div><b>Nothing here yet</b>'+
-        '<div class="small mt8">Buy or sell via a demo ramp partner, or buy a demo event ticket, and confirmations will appear here.</div>'+
+        '<div class="small mt8">Deposit by bank or crypto, buy or sell via a demo ramp partner, or buy a demo event ticket, and confirmations will appear here.</div>'+
         '<button class="btn mt16" data-go="events" style="width:auto;padding-left:26px;padding-right:26px">Browse events</button></div>')+
     '<p class="tiny center mt20">Demo notifications — nothing is pushed to your real phone.</p>'+
   '</div>';
@@ -4311,12 +4620,12 @@ function viewActivity(){
   var txs = S.txs.filter(function(t){ return safety ? t.pocket === "safety" : t.pocket !== "safety"; });
   var filters = safety
     ? [["all","All"],["out","Sent"],["in","Received"],["bills","Bills"]]
-    : [["all","All"],["out","Sent"],["in","Received"],["ramp","Buy / Sell"],["bills","Bills"],["private","Private"],["saving","Saving"]];
+    : [["all","All"],["out","Sent"],["in","Received"],["ramp","Deposit / Buy"],["bills","Bills"],["private","Private"],["saving","Saving"]];
   var filtered = txs.filter(function(t){
     if (activityFilter === "all") return true;
     if (activityFilter === "out") return t.cents < 0;
     if (activityFilter === "in") return t.cents > 0;
-    if (activityFilter === "ramp") return t.kind === "ramp_buy" || t.kind === "ramp_sell";
+    if (activityFilter === "ramp") return t.kind === "ramp_buy" || t.kind === "ramp_sell" || t.kind === "deposit_bank" || t.kind === "deposit_crypto";
     if (activityFilter === "bills") return !!SERVICE_META[t.kind] || t.kind === "agent_pay" || t.kind === "event_ticket" || t.kind === "ticket_refund";
     if (activityFilter === "private") return t.pocket === "private";
     if (activityFilter === "saving") return t.pocket === "savings";
