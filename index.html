@@ -1515,14 +1515,14 @@ function linkCardHTML(l){
   return '<div class="card pad">'+
     '<div class="row"><span class="menu-ic '+(l.pocket==="private"?"violet":"")+'">'+icon("link",20)+'</span>'+
     '<span class="grow"><b class="num">'+(l.cents != null ? fmtNgn(l.ngn) : "Any amount")+'</b>'+
-    '<span class="small" style="display:block">'+esc(l.note || "Payment link")+' · into '+pocketLabel(l.pocket)+'</span></span>'+
+    '<span class="small" style="display:block">'+esc(l.note || "Payment link")+' · '+(l.direction==="send"?"Send payment":"Request payment")+(l.kind==="hinkal"?" · Private Link · Hinkal preview · expires 72 hours":" · into "+pocketLabel(l.pocket))+'</span></span>'+
     statusPill+'</div>'+
     '<div class="small num mt12" style="background:var(--surface-2);border-radius:10px;padding:9px 12px;word-break:break-all">rowpadi.link/@'+esc(S.username)+'/'+l.code+'</div>'+
     (l.status === "paid" ? '<p class="small mt12">Paid by '+esc(l.payer)+' · '+fmtDate(l.at)+'</p>' : '')+
     (l.status === "active"
       ? '<div class="row mt12" style="flex-wrap:wrap;gap:8px">'+
         '<button class="btn ghost small-btn" data-link-copy="'+l.id+'">'+icon("copy",15)+' Copy link</button>'+
-        '<button class="btn small-btn" data-link-pay="'+l.id+'">Simulate payment (demo)</button>'+
+        '<button class="btn small-btn" data-link-pay="'+l.id+'">'+(l.direction==="send"?"Simulate claim (demo)":"Simulate payment (demo)")+'</button>'+
         '<button class="btn danger small-btn" data-link-cancel="'+l.id+'">Cancel</button></div>'
       : '<div class="row mt12"><button class="btn ghost small-btn" data-link-copy="'+l.id+'">'+icon("copy",15)+' Copy link</button></div>')+
   '</div>';
@@ -1556,9 +1556,16 @@ MOUNTS.receive = function(){
 };
 function openCreateLink(){
   var pocket = S.mode === "safety" ? "safety" : "main";
+  var direction = "request", linkType = "standard";
   openSheet(
     '<h2>Create a payment link</h2>'+
     '<p class="sub">Set an amount, or leave it blank and let the payer choose.</p>'+
+    (S.mode === "safety" ? '' :
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:16px 0 7px">Link direction</span>'+
+    '<div class="seg" id="lk-dir"><button data-d="request" class="sel">Request payment</button><button data-d="send">Send payment</button></div>'+
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:16px 0 7px">Link type</span>'+
+    '<div class="seg" id="lk-type"><button data-t="standard" class="sel">Standard link</button><button data-t="hinkal">Private Link · Hinkal</button></div>'+
+    '<div id="lk-type-note" class="mt12"></div>')+
     '<div class="mt16">'+
       '<label class="field"><span class="flabel">Amount (optional)</span>'+
         '<span class="amount-wrap"><span class="cur">₦</span><input class="input num" id="lk-amount" placeholder="Any amount" inputmode="numeric"></span>'+
@@ -1573,6 +1580,13 @@ function openCreateLink(){
     '<button class="btn mt20" id="lk-create">Create link</button>'+
     '<button class="btn outline mt12" id="lk-cancel">Cancel</button>',
     function(root){
+      function paintType(){
+        var n=$("#lk-type-note",root); if(!n) return;
+        n.innerHTML = linkType==="hinkal" ? '<div class="note-box amber">'+icon("alert",18)+'<span><b>Preview only: Hinkal is not integrated yet.</b> No real payment on this rail today. Private Link would expire in <b>72 hours</b>, paid as BSC USDT/USDC, viewing-key receipt by choice, KYC first. Edges stay public; amount + timing can re-link. Never anonymous or untraceable. Unclaimed send-link handling to confirm before live — no refund promise.</span></div>' : '<p class="small" style="margin:0">Standard link is live in this demo.</p>';
+      }
+      paintType();
+      $all("#lk-dir button",root).forEach(function(b){ b.addEventListener("click",function(){ direction=b.getAttribute("data-d"); $all("#lk-dir button",root).forEach(function(x){x.className=x===b?"sel":"";}); }); });
+      $all("#lk-type button",root).forEach(function(b){ b.addEventListener("click",function(){ if(b.getAttribute("data-t")==="hinkal" && !S.kycVerified){ requireKyc(function(){ openCreateLink(); }); return; } linkType=b.getAttribute("data-t"); $all("#lk-type button",root).forEach(function(x){x.className=x===b?(linkType==="hinkal"?"sel violet":"sel"):"";}); paintType(); }); });
       var seg = $("#lk-pocket", root);
       if (seg) $all("button", seg).forEach(function(b){
         b.addEventListener("click", function(){
@@ -1594,7 +1608,7 @@ function openCreateLink(){
         var amt = parseFloat(String($("#lk-amount", root).value).replace(/[^\d.]/g,""));
         var link = {
           id: S.seq++, code: refCode().slice(5), cents: amt > 0 ? centsOfNgn(amt) : null, ngn: amt > 0 ? Math.round(amt) : null,
-          note: $("#lk-note", root).value.trim(), pocket: pocket, status: "active", payer: "", at: new Date()
+          note: $("#lk-note", root).value.trim(), pocket: pocket, status: "active", payer: "", at: new Date(), direction: direction, kind: linkType, expiresHours: linkType==="hinkal"?72:null
         };
         S.links.unshift(link);
         markTried("link");
@@ -1608,6 +1622,15 @@ function openCreateLink(){
 function simulateLinkPayment(l){
   var payer = CONTACTS[Math.floor(Math.random()*CONTACTS.length)];
   function credit(cents, ngnExact){
+    if (l.direction === "send"){
+      if (bal(l.pocket) < cents){ toast("Not enough balance to send this link", "alert"); return; }
+      l.status = "paid"; l.payer = payer.name; l.at = new Date();
+      if (l.cents == null){ l.cents = cents; l.ngn = ngnExact; }
+      setBal(l.pocket, bal(l.pocket) - cents);
+      var tx2 = addTx("link_paid", l.pocket, "Payment link claimed", payer.name + " · " + (l.note || "Payment link"), -cents, { ngn: ngnExact });
+      showSuccess({ title: "You sent " + fmtNgn(ngnExact), sub: payer.name + " claimed your link (simulated).", violet: l.pocket === "private", ref: tx2.ref, lines: [["From", pocketLabel(l.pocket)],["Amount", fmtNgn(ngnExact) + " (" + fmtUsd(cents) + ")"],["New balance", fmtNgn(ngnOf(bal(l.pocket)))]], after: function(){ render(); } });
+      return;
+    }
     l.status = "paid"; l.payer = payer.name; l.at = new Date();
     if (l.cents == null){ l.cents = cents; l.ngn = ngnExact; }
     setBal(l.pocket, bal(l.pocket) + cents);
@@ -1864,7 +1887,14 @@ function depositBankHTML(){
 function depositCryptoHTML(){
   var net = DEPOSIT_NETWORKS[depositDraft.network];
   var addr = depositAddress();
-  return '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:20px 0 7px">Coin</span>'+
+  return '<h2 class="sec" style="margin-top:20px">Deposit options</h2>'+
+    '<div class="stack">'+
+    '<button class="btn ghost" data-dep-opt="wallet" style="justify-content:flex-start">Deposit with Wallet</button>'+
+    '<button class="btn ghost" data-dep-opt="exchange" style="justify-content:flex-start">Deposit with Exchange</button>'+
+    '<button class="btn ghost" data-dep-opt="address" style="justify-content:flex-start">Deposit to Address</button></div>'+
+    '<p class="small mt12">Any supported chain — Solana, BNB, Ethereum, Arbitrum, Base, Polygon and more — converts to USDT/USDC, one balance shown in naira. Rate and fee shown before you send; usually minutes, timing varies.</p>'+
+    '<div class="note-box amber mt12">'+icon("alert",18)+'<span><b>Preview only:</b> wallet / exchange deposit is not live in this demo yet. No real deposit can be taken this way today. Powered by NEAR Intents (planned wiring).</span></div>'+
+    '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:20px 0 7px">Coin</span>'+
     '<div class="seg" id="dep-asset"><button data-a="USDC" class="'+(depositDraft.cryptoAsset==="USDC"?"sel":"")+'">USDC</button>'+
     '<button data-a="USDT" class="'+(depositDraft.cryptoAsset==="USDT"?"sel":"")+'">USDT</button></div>'+
     '<span class="flabel" style="display:block;font-size:13.5px;font-weight:700;margin:16px 0 7px">Network</span>'+
@@ -1896,6 +1926,7 @@ function depositCryptoHTML(){
 MOUNTS.deposit = function(){
   if (S.mode === "safety"){ wireCommon(document); return; }
   wireBack(document);
+  $all("[data-dep-opt]").forEach(function(b){ b.addEventListener("click", function(){ toast("Preview only — not live in demo yet", "info"); }); });
   function rerender(){
     var y = $("#view").scrollTop;
     render();
