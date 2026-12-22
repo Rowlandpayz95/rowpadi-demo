@@ -2416,7 +2416,7 @@ function viewBills(){
     '<div class="row"><div class="grow"><h1 class="screen-title" style="margin:0">Bills &amp; services</h1>'+
     '<p class="sub">'+(S.mode === "safety"
       ? "Pay everyday bills from your dollar balance, priced in naira."
-      : "Everyday bills priced in naira, plus gift cards, tickets, agent mode and your AI Vault — all in one place.")+'</p></div>'+
+      : "Everyday bills priced in naira, plus payment links, gift cards, tickets, agent mode and your AI Vault — all in one place.")+'</p></div>'+
     (S.mode === "safety" ? "" : bellBtnHTML())+'</div>'+
     '<h2 class="sec">Everyday bills</h2>'+
     '<div class="svc-grid two">'+
@@ -2433,6 +2433,7 @@ function viewBills(){
       '<button class="svc" data-go="events"><span class="s-ic">'+icon("ticket",22)+'</span>Events</button>'+
       '<button class="svc" data-go="tickets"><span class="s-ic">'+icon("calendar",22)+'</span>My tickets'+(activeTicketCount() ? ' ('+activeTicketCount()+')' : '')+'</button>'+
       '<button class="svc violet" data-go="vault"><span class="s-ic">'+icon("lock",22)+'</span>AI Vault</button>'+
+      '<button class="svc" data-go="receive"><span class="s-ic">'+icon("link",22)+'</span>Payment links</button>'+
     '</div>')+
     (S.mode === "safety" ? "" :
     '<div class="card pad mt20"><div class="row"><span class="menu-ic violet">'+icon("bot",20)+'</span>'+
